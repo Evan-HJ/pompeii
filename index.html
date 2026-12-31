@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pompeii audio guide</title>
+<meta name="claude:search" content="A pocket audio guide to the ruins of Pompeii. A pannable, zoomable street map carries 26 numbered red pins; tapping one opens a spoken commentary that can start from any paragraph, with its text, what to look for, and opening hours. A search box finds stops, houses and street-sign addresses such as Reg VII Ins II. Tap where you are standing to list the nearest stops. Also a museum audioguide, walking tour or self-guided tour map.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:light;--red:#a5211b;--deep:#6f120f;--ink:#241513;--soft:#6a5652;--line:#e6dcd8;--blue:#1769d2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#f2ece2;color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;border:0;background:none;min-height:44px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;display:flex;flex-direction:column}
+header{background:var(--red);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px}
+header h1{font-size:23px;flex:1}
+header button{background:#ffffff26;border-radius:22px;padding:0 15px;color:#fff}
+header button[aria-pressed=true]{background:#fff;color:var(--deep)}
+#find{width:44px;padding:0;display:grid;place-items:center}#find svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
+#q{display:block;width:calc(100% - 32px);margin:0 16px 12px;font:17px/1.3 Figtree,system-ui,sans-serif;padding:10px 16px;border:1px solid var(--line);border-radius:22px;min-height:44px;color:var(--ink);background:#fff}
+#res .none{margin:0;padding:12px 16px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+.pin.ping i{animation:ping 1s ease-out 4}@keyframes ping{0%{box-shadow:0 0 0 0 #a5211bcc}100%{box-shadow:0 0 0 24px #a5211b00}}
+#map{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map img{position:absolute;left:0;top:0;width:3720px;height:1684px;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.pin{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;padding:0;display:grid;place-items:center}
+.pin i{font:700 15px/1 Figtree,sans-serif;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;border:2px solid #fff;box-shadow:0 2px 5px #0006}
+.pin.heard i{background:#fff;color:var(--red);border-color:var(--red)}
+.pin.at i{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--blue),0 2px 5px #0006}
+#res .alt{display:block;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--line);color:var(--blue);font-size:15px}
+.row b.ad{width:auto;min-width:52px;padding:0 8px;border-radius:7px;background:#f3c96b;color:var(--ink);box-shadow:none}
+.ins{position:absolute;left:0;top:0;width:60px;height:44px;margin:-22px -30px;padding:0;display:grid;place-items:center}
+.ins i{font:700 13px/1 Figtree,sans-serif;background:#fff8e6;border:1px solid #b98d2c;color:#4d3705;padding:4px 6px;border-radius:5px}
+.ins.on{z-index:3}.ins.on i{background:#f3c96b;font-size:19px;padding:9px 12px;border:3px solid #fff;box-shadow:0 2px 6px #0007}
+.ins.at i{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--blue)}
+#text .row{padding-inline:0}#text p.go{cursor:pointer;-webkit-tap-highlight-color:#fbe3bd}#text .tip{font-size:14px;color:var(--soft)}
+.pin.on{z-index:3}.pin.on i{width:42px;height:42px;font-size:19px;background:var(--deep);color:#fff;border:3px solid #fff}
+#me{position:absolute;left:0;top:0;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--blue);border:4px solid #fff;box-shadow:0 0 0 7px #1769d244,0 2px 5px #0006;pointer-events:none;z-index:4}
+#acc{position:absolute;left:0;top:0;border-radius:50%;background:#1769d222;border:1px solid #1769d266;pointer-events:none}
+#hint{position:absolute;left:12px;right:12px;top:12px;margin:auto;width:fit-content;background:var(--blue);color:#fff;font-weight:600;padding:10px 16px;border-radius:10px;pointer-events:none;z-index:6}
+#zoom{position:absolute;right:10px;bottom:34px;display:grid;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0004;z-index:5}
+#zoom button{width:46px;height:46px;font-size:25px;font-weight:400;display:grid;place-items:center}
+#zoom svg{width:24px;height:24px}
+#att{position:absolute;left:0;bottom:0;background:#fffc;font-size:13px;line-height:1.3;padding:3px 8px;z-index:5}#att a{color:var(--ink)}
+[hidden]{display:none!important}
+#sheet{background:#fff;max-height:62%;display:flex;flex-direction:column;box-shadow:0 -3px 14px #0003;z-index:7;padding-bottom:env(safe-area-inset-bottom)}
+#top{display:flex;align-items:center;gap:12px;padding:12px 12px 10px 16px}
+#top>div{flex:1}#top h2{font-size:23px}#top p{margin:3px 0 0;font-size:14px;line-height:1.35;color:var(--soft)}
+#play{flex:none;width:60px;height:60px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+#play svg{width:26px;height:26px;fill:#fff}
+#top,#acts,#note{flex:none}#acts{display:flex;gap:7px;padding:0 16px 10px;overflow-x:auto}
+#acts>*{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 14px;min-height:44px;font:600 15px/1.2 Figtree,sans-serif;display:flex;align-items:center;color:var(--ink);text-decoration:none}
+#text{overflow-y:auto;padding:0 16px 18px;border-top:1px solid var(--line);overscroll-behavior:contain;max-width:70ch}
+#text p{margin:12px 0 0}#text p.now{background:#fbe3bd;box-shadow:0 0 0 6px #fbe3bd}
+#text .look{color:var(--deep);font-weight:600}
+#note{color:var(--deep);font-size:14px;padding:0 16px 8px;margin:0}
+#list{position:absolute;inset:0;background:#fff;z-index:9;overflow-y:auto;padding:0 0 30px;overscroll-behavior:contain}
+#list h2{font-size:25px;padding:18px 16px 4px}#list>p{margin:0;padding:0 16px 12px;color:var(--soft);font-size:15px}
+.row{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--line);font-weight:600}
+.row b{flex:none;width:33px;height:33px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:15px}
+.row.heard b{background:#fff;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.row span{flex:1}.row small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:2px}
+.row em{font-style:normal;color:var(--blue);white-space:nowrap;font-size:15px}
+#app{overflow:hidden}#text,#map{min-height:0}header{flex:none}#wrap{min-height:0;flex:1;position:relative;display:flex;flex-direction:column}
+@media(min-width:900px){#wrap{flex-direction:row}#map{order:2}#sheet{width:400px;max-height:none}}
+</style>
+<div id="app">
+<header><h1>Pompeii</h1><button id="find" aria-label="Search by name or street sign"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button><button id="here" aria-pressed="false">I’m here</button><button id="all">All stops</button></header>
+<div id="wrap">
+<div id="map" aria-label="Map of Pompeii"><img id="img" src="map.webp" alt="Street map of the ruins of Pompeii"><div id="blocks"></div><div id="pins"></div><div id="acc" hidden></div><div id="me" hidden></div>
+<div id="hint" hidden>Tap the map where you’re standing</div>
+<div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rot" aria-label="Rotate map">↻</button><button id="north" aria-label="Turn north up"><svg viewBox="0 0 24 24"><path d="M12 2l5 10h-10z" fill="#a5211b"/><path d="M12 22l5-10h-10z" fill="#b9aca8"/></svg></button></div>
+<div id="att">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div></div>
+<section id="sheet"><div id="top"><div><h2 id="name"></h2><p id="stat"></p></div><button id="play" aria-label="Play"></button></div>
+<div id="acts"><button id="skip" hidden>Skip this</button><button id="next">Next stop</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps, live GPS</a><a id="plan" href="#" target="_blank" rel="noopener" hidden>Door numbers and photos</a><button id="fold">Hide text</button></div>
+<p id="note" role="status" hidden></p><div id="text"></div></section>
+<div id="list" hidden></div>
+</div></div>
+<script>
+{
+const H='Open 9:15 to 16:20, last entry 16:00', P='Open air, until 17:00', O='View from outside only';
+// n name, t tile (col,row), x,y in tile picture, s hours, a paragraphs, l look for
+const S=[
+{n:'Porta Marina',t:[1,1],x:65,y:612,s:P,l:'Two archways side by side: one for people on foot, a wider one for animals and goods.',a:[
+'Welcome to Pompeii. You are at the Marina Gate, one of seven gates in the city walls. The road climbs steeply because the town sits on a spur of old lava, a leftover from an eruption long before the famous one. The name points to the sea. In Roman times the coastline was much closer than it is today.',
+'Around eleven thousand people are often said to have lived here, though every estimate is a guess. In the year 79, Vesuvius threw up a column of ash and pumice. For hours, small stones rained on the town, and roofs gave way under the weight. Many people got out. By the next morning, fast, scorching clouds of gas and ash had swept through the streets, killing those who remained.',
+'The date was long given as the twenty-fourth of August. Autumn fruit and a charcoal note dated to mid October made many people prefer autumn, and the argument is still going. Either way, walk through the arch. Everything ahead was buried under metres of ash and forgotten for some seventeen hundred years.']},
+{n:'Antiquarium',t:[1,1],x:110,y:665,s:'Open 9:15 to 16:20, last entry 16:00. Reopened 9 December',l:'Start here, or save it for the end when the objects will mean more.',a:[
+'This is the site museum, and you have good timing. It reopened on the ninth of December after a closure.',
+'The first museum here was set up in the eighteen seventies under Giuseppe Fiorelli, the archaeologist who turned Pompeii from a treasure hunt into a methodical excavation. Bombs hit it in 1943, during the Second World War, and earthquake damage in 1980 kept it shut for decades.',
+'Keep one thing in mind for the rest of the day. Most of the famous mosaics, bronzes and paintings from Pompeii are not in Pompeii. They were taken to the royal collection, and are now in the National Archaeological Museum in Naples. So when I say that something is a copy, that is where the original went.']},
+{n:'Basilica',t:[1,1],x:305,y:575,s:P,l:'The column stumps. They are built from specially shaped bricks fitted together like petals.',a:[
+'It looks like a church, but no god was worshipped here. This was the law court and business hall, built in the late second century BC, and one of the oldest basilicas we know of. Later, Christians borrowed this shape for their churches: a long hall, side aisles, and a focus at the far end.',
+'Walk towards that far end. The raised platform is the tribunal, where magistrates are thought to have sat. It has no permanent staircase, which may have helped keep angry litigants at a distance.',
+'People waited here a lot, and bored people write on walls. The plaster was covered in graffiti: jokes, insults, declarations of love. One verse, found in several places in the town, says it is amazing that the wall has not collapsed under the weight of so much tedious scribbling.']},
+{n:'Sanctuary of Apollo',t:[1,1],x:311,y:445,s:P,l:'The bronze archer on the right side of the courtyard. He is a copy, and his bow is missing.',a:[
+'This is one of the oldest sacred places in town. People worshipped Apollo here from the sixth century BC, when Pompeii was a mixed community with strong Greek and Etruscan links. What you see is a later temple on that ancient spot.',
+'The altar stands outside, in front of the steps. That is normal. A Roman temple was a house for the god’s statue, and the public ceremony, including animal sacrifice, happened in the open air.',
+'Facing each other across the courtyard are bronze figures of Apollo and his sister Diana, both shown as archers. Near the steps, look for the column that carried a sundial. Apollo was associated with the sun, so his sanctuary was a fitting place to tell the time.']},
+{n:'Forum and Temple of Jupiter',t:[1,1],x:352,y:375,s:P,l:'Stand at the south end and look north, so that Vesuvius rises behind the temple.',a:[
+'This is the main square: politics, religion, markets and gossip in one long rectangle. Carts were kept out. Look for the upright stones and steps that blocked the streets leading in. You have to imagine two storeys of colonnade around the edges, and statues of important locals on the empty bases.',
+'At the north end stands the Temple of Jupiter. After Rome made Pompeii a colony in 80 BC, it became the temple of Rome’s three great state gods: Jupiter, Juno and Minerva. It was a statement about who was now in charge.',
+'Then, in the early sixties AD, a violent earthquake hit. A carved relief from a banker’s house shows this very temple lurching sideways. Seventeen years or so later, much of the town was still being repaired. So the Pompeii that Vesuvius buried was not a perfect Roman city. It was partly a building site.',
+'And the mountain itself? The Romans knew it as green and fertile, covered in vines. Few people living here understood what it was.']},
+{n:'Macellum',t:[1,1],x:431,y:243,s:P,l:'The painted wall just inside, to the left of the entrance.',a:[
+'This was the food market. In the middle of the courtyard are twelve bases in a ring, which held up a roof over a central space. Excavators found masses of fish scales in the drain there, so it seems this is where fish was cleaned and sold.',
+'Along the south side were shops, and at the back there was a room for the imperial family’s cult. Shopping and loyalty to the emperor shared a building.',
+'The paintings by the entrance are a good first taste of Roman wall decoration. Among the deep red and black panels are scenes from myth, including Io watched by Argus, and Penelope with Ulysses, whom she has not yet recognised.']},
+{n:'Forum Baths',t:[1,1],x:255,y:180,s:'Men’s section open 9:15 to 16:20, last entry 16:00. Women’s section closed',l:'The row of small terracotta giants holding up the shelf in the warm room.',a:[
+'You did not come to the baths just to wash. You came to meet people, do business and pass the afternoon. These were built soon after 80 BC, with separate sections for men and women.',
+'Follow the bather’s route. First the changing room, with the cold plunge in a round room next door. Then the warm room, the tepidarium, where little bearded figures stand between niches that probably held clothes and oils. The big bronze brazier was given by a man called Vaccula, whose name means little cow. He signed his gifts with a cow.',
+'Last is the hot room. Look up. The curved ceiling is ridged, so that condensation would run down the sides and not drip on bathers. The marble basin has an inscription in bronze letters naming the magistrates who bought it, and the price: five thousand two hundred and fifty sesterces.']},
+{n:'House of the Tragic Poet',t:[1,1],x:192,y:78,s:H,l:'The floor of the entrance: a black dog on a chain, and the words CAVE CANEM.',a:[
+'Look down at the doorway. A black and white dog, teeth bared, with the Latin words cave canem. Beware of the dog. It is Pompeii’s most famous doormat.',
+'The house behind it is modest in size, but it was extraordinarily well decorated, with large scenes from the Trojan War. Most of those paintings were cut out and taken to Naples. The name comes from a mosaic of actors getting ready for a performance, which early visitors misread as a poet reading his tragedy.',
+'It has had a second life in fiction too. Edward Bulwer-Lytton gave this house to his hero Glaucus in The Last Days of Pompeii, the bestselling novel of 1834 that shaped how the English-speaking world imagined this town.']},
+{n:'House of the Faun',t:[1,0],x:343,y:795,s:P,l:'The word HAVE, set in the pavement at the door. It is a greeting.',a:[
+'At about three thousand square metres, this house fills an entire city block. It is one of the largest in Pompeii. In the pavement outside you can read have, a Latin greeting.',
+'The little dancing bronze in the entrance hall gives the house its name. He is a copy, and strictly speaking he is a satyr, a wild companion of the wine god. The basin he stands in collected rain from an opening in the roof.',
+'Now walk through to the room between the two gardens. The floor here held the Alexander Mosaic, found in 1831. It shows Alexander the Great charging at the Persian king Darius, and it is made of well over a million tiny pieces. You are looking at a replica. The original is in Naples.',
+'Most of this house was already around two hundred years old when it was buried. The owners kept its old-fashioned walls, painted and moulded to imitate blocks of coloured marble. That was the taste of old money.']},
+{n:'House of the Vettii',t:[1,0],x:335,y:575,s:H,l:'The narrow frieze of busy cupids in the large room off the garden.',a:[
+'If you see just one painted house, make it this one. It is usually linked to Aulus Vettius Conviva and Aulus Vettius Restitutus, probably two former slaves who became rich. It reopened in 2023 after some twenty years of closure and restoration.',
+'By the door is Priapus, god of fertility, weighing his enormous phallus on a scale against a bag of money. It was not a dirty joke, or not only that. The image was meant to bring prosperity and ward off envy.',
+'Go around the garden, which still has its marble basins and fountain figures. In the big reception room, against red and black, tiny cupids do human jobs: making perfume, working gold, selling wine, racing chariots. Smaller rooms show grand myths: baby Hercules strangling snakes, Pentheus torn apart, Ixion tied to his wheel.',
+'There is a harsher side. Near the entrance, a scratched message offers a woman named Eutychis for two small coins. Wealth in Pompeii rested on people who had little or no choice.']},
+{n:'Thermopolium of Regio V',t:[1,0],x:716,y:392,s:O,l:'The painted dog on a lead, and the ducks hanging ready for the pot.',a:[
+'This is a Roman snack bar, fully revealed in 2020. The counter has round holes, each with a large jar sunk into it to hold food. There were around eighty places like this in town, and ordinary people, many of whom had little or no kitchen, relied on them.',
+'The paintings are as fresh as anything in Pompeii. A sea nymph rides a horse with a fish’s tail. Two ducks hang upside down, and there is a rooster. The dog on a lead has a rude insult scratched into its frame.',
+'In the jars, archaeologists found traces of duck, pig, goat, fish and snails, some of it perhaps cooked together. A wine jar contained ground beans, which Roman recipes recommend for changing the colour and flavour of wine. They also found the remains of two people, and of a very small dog.']},
+{n:'Bakery of Popidius Priscus',t:[1,1],x:540,y:52,s:P,l:'The hourglass-shaped millstones, made from rough grey lava.',a:[
+'Those stone hourglasses are flour mills. Grain went in at the top, and the upper stone was turned with wooden beams by donkeys or enslaved workers, walking in circles for hours. The rough volcanic stone was ideal for grinding. It also left grit in the bread, which wore down teeth.',
+'The brick oven worked much like a wood-fired pizza oven. You build a fire inside, rake it out, and bake in the heat that remains.',
+'There is no shop counter here, so this baker probably sold in bulk or through street sellers. In another bakery nearby, excavators found eighty-one loaves still in the oven, turned to charcoal. They were round, and scored into eight wedges, ready to be torn apart.']},
+{n:'Lupanar',t:[1,1],x:735,y:189,s:H+'. Expect a queue',l:'The names scratched into the plaster, more than the paintings.',a:[
+'This small corner building is the only one in Pompeii that everyone agrees was built as a brothel. It has ten little rooms, five on each floor, with masonry beds that would have had mattresses.',
+'The erotic paintings above the doors get the attention. They used to be explained as a menu, but they may simply have set the mood. Notice how comfortable the painted rooms look, then compare them with the real ones.',
+'The most important evidence is on the walls: well over a hundred scratched messages, from clients and from the women. Many of those who worked here were enslaved, and many of the names are Greek. Recorded prices in town can be as low as two small coins, about the price of a cup of ordinary wine. It is a popular stop, and also a sad one.']},
+{n:'Stabian Baths',t:[1,1],x:855,y:262,s:'Men’s section open 9:15 to 16:20, last entry 16:00',l:'The gaps under the floors and behind the walls, where hot air moved.',a:[
+'These are usually described as the oldest public baths in the city, going back to the second century BC. The open courtyard was for exercise: wrestling, ball games, a swim in the pool on the far side.',
+'This is the best place to understand Roman heating. The floor of the hot room stands on small brick pillars. A furnace pushed hot air through that space and up through hollow walls. Where the surface has broken away, you can see the system working like a diagram.',
+'Look for the delicate white and coloured stucco too, on the courtyard wall and in the changing room. After the earthquake these baths needed serious repairs, and parts of them were still out of action when Vesuvius erupted.']},
+{n:'Crossroads of Via Stabiana',t:[1,1],x:968,y:266,s:P,l:'Stepping stones across the road, and the cart ruts that run between them.',a:[
+'Stop at this junction and look at the street itself. Two main roads meet here: Via dell’Abbondanza, lined with shops, and Via Stabiana, which runs steeply down to the southern gate.',
+'The streets were wet and dirty. Overflow from the fountains ran down them day and night, carrying rubbish away. So the pavements are high, and big stepping stones let you cross without getting your feet wet. The gaps are set to let cart wheels through, and those wheels cut deep ruts in the hard stone.',
+'By studying wear on the kerbs, researchers have worked out that some streets were one-way. You may also spot small white stones set between the paving blocks. They are thought to have caught the moonlight or lamplight after dark.',
+'If you pass a public fountain, look at the rim. The smooth dips were worn by thousands of hands leaning in to drink.']},
+{n:'Temple of Isis',t:[1,1],x:997,y:458,s:P+'. Check on site',l:'The small roofed building in the courtyard, which led down to a basin for sacred water.',a:[
+'Isis was an Egyptian goddess, and her cult was popular around the Mediterranean. It promised personal contact with the divine, and it welcomed women and enslaved people. The small building in the courtyard gave access to a basin for holy water, linked symbolically with the Nile.',
+'The inscription over the entrance tells a good story. After the earthquake, the temple was rebuilt from the ground up by Numerius Popidius Celsinus, and the grateful town council made him a member. He was six years old. His father was a former slave, who was barred from office himself, so he bought the honour for his son.',
+'It was uncovered in the seventeen sixties, with its paintings bright and offerings still in place, and Europe was fascinated. The young Mozart visited in 1770. People like to connect that visit with the Egyptian rites of The Magic Flute, written twenty-one years later.']},
+{n:'Large Theatre',t:[1,1],x:1015,y:530,s:P,l:'From the seats, the stage wall with its doorways, and the long slot at the front of the stage.',a:[
+'The seats are cut into the natural hillside, as the Greeks did it, and go back to the second century BC. Around five thousand people could fit in. Under Augustus, two wealthy brothers of the Holconius family paid for a grand renovation.',
+'Your seat announced your rank. The wide marble steps at the bottom were for the town’s elite. Ordinary citizens sat above, and the gallery at the top was for those with the least status.',
+'Now the technical side. The tall back wall, with its doors, was a permanent set, usually read as a palace front, and it bounced voices towards the audience. Shows played in daylight, and an awning on wooden masts could give shade. The curtain worked the opposite way to ours. In many Roman theatres it dropped into a slot at the front of the stage to begin the show, and rose from it to end it.',
+'Next door is a smaller theatre for about fifteen hundred people. That one had a full roof, which made it a true indoor venue, suited to music and recitals. You can currently see it from the outside only.']},
+{n:'Quadriporticus',t:[1,1],x:1107,y:640,s:P,l:'The rows of small rooms behind the columns.',a:[
+'This big square of columns began as an elegant foyer for the theatre, somewhere to stroll between shows or shelter from rain. In the town’s last years it was turned into a barracks for gladiators.',
+'Excavators found spectacular armour here, including heavily decorated bronze helmets that are now in Naples. Some of it seems too elaborate for fighting, and was perhaps for the parade.',
+'In one of the small rooms were eighteen people, one of them a woman wearing rich jewellery. A romantic legend made her a lady visiting her gladiator lover. With so many others in the room, it is much more likely that they were all just sheltering together from the eruption.']},
+{n:'House of Menander',t:[1,1],x:1300,y:325,s:H,l:'The seated man with a scroll, painted in a niche at the back of the garden.',a:[
+'This is another very grand home, about eighteen hundred square metres, and one of the best places to feel how a rich house was planned. Stand at the front door and look straight through: hall, reception room, garden. A passer-by was meant to see all of this and be impressed.',
+'In a niche on the far side of the garden is a portrait of Menander, the Greek writer of comedies. It says that the owner was a cultured person. In a small room off the entrance hall are scenes from the fall of Troy, including the wooden horse.',
+'In 1930, archaeologists opened a chest in the cellar beneath the private baths, and found one hundred and eighteen pieces of silver tableware, carefully wrapped. It was probably stored there during building work. The owner may have been related to Poppaea Sabina, the wife of the emperor Nero.']},
+{n:'Fullery of Stephanus',t:[1,1],x:1150,y:183,s:H,l:'The basins at the back, where workers trod on the cloth.',a:[
+'This is a laundry and cloth workshop. It is laid out like a house, but the rain basin in the entrance hall was turned into a washing tank.',
+'At the back are the treading stalls. Workers stood in tubs and stamped on the fabric in water mixed with cleaning agents, including stale urine, which contains ammonia and cuts through grease. Then the cloth was rinsed, brushed, bleached and pressed.',
+'On the walls outside this street, painters put up election notices, asking people to vote for one candidate or another. Thousands have been found across the town. One here supplied the name Stephanus. By the door, excavators found a skeleton with a large sum of money. Perhaps it was the owner with the last takings, or perhaps just someone trying to flee.']},
+{n:'House of Venus in the Shell',t:[2,0],x:562,y:612,s:H,l:'The garden wall. Keep some distance, as the painter intended.',a:[
+'Walk through to the garden and there she is, stretched out on a pink seashell with a cloak billowing above her like a sail. Venus was the patron goddess of Pompeii. The Romans had named the town the Colony of Venus.',
+'Up close, she is slightly clumsy. The legs are odd, and the pose does not quite work. But this was made to be seen from across the garden, framed by columns, with real plants in front. The painted plants, birds and fountain on either side make the real garden seem to go on beyond the wall.',
+'Look at her hair and gold jewellery. This is a goddess with the fashions of a well-off woman of the time. The house was hit by a bomb in 1943, and then dug again and restored in the nineteen fifties.']},
+{n:'Amphitheatre',t:[2,0],x:987,y:748,s:P+'. Enter by the south side',l:'The big outside staircases, which are here because the seating has no tunnels inside to reach the top.',a:[
+'Built around 70 BC, this is the oldest permanent stone amphitheatre known, more than a century older than the Colosseum. It could hold up to twenty thousand people, more than the town’s own population. Crowds came from all around the region.',
+'In the year 59 that went badly wrong. Locals and visitors from nearby Nuceria began by trading insults, then stones, then swords. People were killed. The historian Tacitus records that Rome banned Pompeii from holding gladiator shows for ten years. A wall painting of the riot was found in a house in the town, and it is now in Naples.',
+'In October 1971, another group performed here, to no audience at all. Pink Floyd filmed their concert Live at Pompeii in the empty arena. David Gilmour came back to play in 2016, this time with a crowd.',
+'If it is quiet, stand in the middle and speak. Then imagine twenty thousand voices answering.']},
+{n:'Large Palaestra',t:[2,1],x:750,y:75,s:H,l:'The slope of the swimming pool, from shallow to deep.',a:[
+'This huge open square, next to the amphitheatre, was an exercise ground from the time of Augustus. Young men trained here, and it was probably connected with the emperor’s drive to organise the youth of the better families. The pool in the middle gets deeper towards one end.',
+'Rows of plane trees gave shade. Their trunks and roots rotted away and left hollows in the ash, and archaeologists filled those with plaster, just as they did with human bodies. From the size of the roots, they could tell that the trees were already old in the year 79.',
+'On a column here, someone scratched a famous word puzzle, the Sator square. It is five Latin words that read the same across, down, forwards and backwards. Nobody is certain what it means.']},
+{n:'Garden of the Fugitives',t:[2,1],x:545,y:392,s:P,l:'The group behind glass, at the far end of the vineyard.',a:[
+'You may want a quiet moment here. Thirteen people, adults and children, died in this place while trying to leave the town. By then they were moving over a deep layer of fallen pumice. Then the hot cloud of ash and gas caught them.',
+'The ash hardened around the bodies. As the bodies decayed, they left hollow spaces. In 1863, Giuseppe Fiorelli began filling such hollows with plaster, and human shapes emerged, with folds of clothing and sometimes even expressions. These are not statues. The bones are still inside.',
+'People have always made up stories about the casts: a mother and child, two sisters, a family. In 2024, a DNA study of casts from other parts of the site showed that some of those stories were wrong. An adult with a gold bracelet, long assumed to be a mother with her child, was in fact a man not related to that child.',
+'Around you, vines have been replanted in the hollows left by ancient roots.']},
+{n:'Street of Tombs',t:[0,0],x:840,y:565,s:P,l:'The curved stone benches, built as tombs and meant for passers-by to rest on.',a:[
+'Outside the Herculaneum Gate, the road runs between the dead. Roman law kept burials outside the city limits, so families competed for space along the roads, where every traveller would see their monuments.',
+'These tombs talk to you. Inscriptions list public offices, honours and gifts to the town. A curved bench belongs to Mamia, a public priestess. If you sit on it, you accept her hospitality. Goethe did just that in 1787, and admired the view.',
+'Another tomb was put up by Naevoleia Tyche, a freed slave. It shows her portrait, a ship in full sail, and the double-width seat of honour awarded to her husband. It is success carved in marble for everybody to see. Keep walking down the road to reach the Villa of the Mysteries.']},
+{n:'Villa of the Mysteries',t:[0,0],x:300,y:172,s:'Open 9:15 to 16:30, last entry 16:15. Last access through Porta Ercolano 15:30',l:'The room with the red walls. Start at the left of the doorway and go around clockwise.',a:[
+'This large villa stands outside the walls, and it was both an elegant residence and a working wine farm. You can find a reconstructed grape press, with a ram’s head on the end of the beam. But you came for one room.',
+'Against brilliant red walls, almost life-sized figures move around you. A boy reads from a scroll. A woman carries a tray. An old satyr plays the lyre. One woman recoils in fear, with her cloak flying. In the centre of the far wall is Dionysus, god of wine, leaning drunkenly back on his companion. Then a winged figure raises a whip, a woman kneels with a bare back, and another dances. At the end, a woman has her hair arranged, like a bride.',
+'What is going on? The usual answer is an initiation into the secret cult of Dionysus. Others see preparations for a wedding, or scenes from a play. People who joined such mysteries were sworn to silence, so there is no key.',
+'In 2025, archaeologists announced another great frieze, with followers of Dionysus on red walls, in a house in the centre of Pompeii. So this room is no longer quite alone. Give it a few minutes, and notice how the figures look at each other across the space, straight past you.']}
+];
+const IT=['','','','Santuario di Apollo, Tempio di Apollo','Foro, Tempio di Giove','','Terme del Foro','Casa del Poeta Tragico','Casa del Fauno','Casa dei Vettii','Termopolio della Regio V, Thermopolium','Panificio di Popidius Priscus, Forno, Pistrinum','Lupanare','Terme Stabiane','Incrocio di Via Stabiana e Via dell’Abbondanza','Tempio di Iside','Teatro Grande, Teatro Piccolo, Odeion','Quadriportico dei Teatri, Caserma dei Gladiatori','Casa del Menandro','Fullonica di Stephanus','Casa della Venere in Conchiglia','Anfiteatro','Palestra Grande','Orto dei Fuggiaschi','Via dei Sepolcri, Porta Ercolano','Villa dei Misteri'];
+const MORE=[
+[
+"Try to picture the noise here. Mules, porters, sellers shouting, and carts scraping between the kerbs. The larger tunnel is steep and slippery, and loads had to be hauled up it. Many travellers would have stopped just outside, where a bath building stands against the wall, to wash off the journey before entering the town.",
+"There is a nice puzzle in the walls themselves. By the year 79, Pompeii had been at peace for over a century, and people had built houses right on top of the western fortifications, with terraces and sea views. A wall built to keep enemies out had turned into the best real estate in town."
+],
+[
+"As you look around, notice how ordinary many of the finds are. Pots, lamps, keys, weights, tools. Greek and Roman literature was mostly written by rich men about public life. Pompeii is one of the few places where you can meet the frying pans.",
+"It is worth thinking about how odd our evidence is, too. Most ancient towns were slowly abandoned, and people took their useful things with them. Here some residents fled with valuables, some came back to dig for more, and later excavators took their pick. What you see is not quite a frozen moment. It is a frozen moment that has been robbed several times."
+],
+[
+"Look at the scale. The columns down the middle were probably around ten metres tall, and the walls were coated in plaster made to look like expensive marble blocks. It was a building designed to make you feel that the law was bigger than you.",
+"There is a scratched text here that helps date the building. Somebody wrote their name with the date of the third of October, 78 BC. So the hall was already standing by then, and people were already vandalising it."
+],
+[
+"The temple was once surrounded by forty-eight columns. After the earthquake, builders covered the old grey stone with plaster and changed the style to something more fashionable. Most of that plaster has now fallen off, so by accident you see the older version.",
+"Near here was also a table of official measures, a stone slab with bowl-shaped holes. Traders could check that a measure of grain or wine was honest. Originally it used the local Oscan system, and the holes were later recut to Roman standards. You can read the whole Roman takeover in the size of a bowl."
+],
+[
+"Look down. Most of the pale stone paving is missing. Either it was never finished after the earthquake, or people came back after the eruption and dug it out to reuse. Pompeii was looted almost immediately, by survivors and by scavengers tunnelling through the ash.",
+"The big bronze figure in the square, a centaur, is not ancient. It is by the Polish sculptor Igor Mitoraj, whose broken giants were shown here in 2016. Some visitors love it, and some are furious. It does make you notice how much of the ancient forum was also a sculpture park, full of bronze and marble locals paying to be remembered.",
+"Vesuvius would have looked different from here. It was probably higher, perhaps with a single broad peak, and the crater you see today has been shaped by many later eruptions. The last was in 1944."
+],
+[
+"In one of the shops, excavators found the remains of figs, chestnuts, plums, grapes, lentils and grain. There may also have been live animals, because sheep skeletons turned up in a pen. Freshness was guaranteed by not killing your dinner until you had sold it.",
+"The money side was right outside. In front of the entrance were small shops thought to be for money changers. A town this close to a port saw all kinds of coins and all kinds of accents."
+],
+[
+"Bathing was cheap, often a tiny coin, and sometimes free when a politician wanted to be liked. Rich and poor undressed in the same room, though the rich brought enslaved attendants to guard their clothes. Clothes theft at the baths was common enough that people wrote curses about it.",
+"One uncomfortable thought before you wish you could try it: there was no chlorine. The water in the hot tub was changed only now and then, and the sick were advised to bathe. It was very social, very warm, and probably not very clean."
+],
+[
+"Dogs show up a lot in this town. There are several dog mosaics in doorways, and a plaster cast of a real guard dog, found on its chain, twisted on its back. So the warning was partly decoration and partly quite sincere.",
+"The house also shows how small a space could hold big ambitions. You are in a middling home, and its owner chose the biggest stories in Greek literature for the walls: Helen leaving for Troy, Achilles giving up Briseis. It is a bit like having the whole of Homer in your living room, with a dog at the door."
+],
+[
+"The mosaic has a story of its own. It probably copies a lost Greek painting made not long after the battle. Look for Darius in his chariot, reaching out with an open hand towards a man who has just been speared. The king who is losing is the one with the human gesture. Alexander just stares.",
+"Between the columns of this room there were also mosaics of the river Nile, with crocodiles, ducks and a hippopotamus. An Italian house, with a Greek war, a Persian king and Egyptian wildlife on the floor. Globalisation is not new.",
+"When the mosaic was first uncovered, Goethe was sent a drawing of it, near the end of his life. He wrote that the present and the future would not be able to comment on it adequately, and that we would always have to return to simple wonder."
+],
+[
+"Look for the two strongboxes in the entrance hall, or the spots where they stood. They were placed where every visitor would see them. No bank card has ever made the same impression.",
+"In the garden, statues spouted water into marble basins through lead pipes, and much of that plumbing has survived. Running water at home was a luxury, connected to the public aqueduct. Most neighbours carried theirs from a street fountain.",
+"There is also a small service courtyard with a kitchen, where bronze pots were found still on the hearth, and a shrine painted with a guardian spirit, two dancing household gods and a large snake. The snake is friendly. It protects the house."
+],
+[
+"The rude word on the dog painting calls somebody named Nicias a shameless something or other. He may have been the owner, and a freed slave from Greece. Somebody took the trouble to insult him on his own counter.",
+"The little dog in the excavation was just twenty to twenty-five centimetres tall at the shoulder, though fully grown. That suggests that Romans were breeding tiny dogs on purpose. So at this bar there was a big painted guard dog and, somewhere underfoot, something closer to a lapdog."
+],
+[
+"Bread was a basic food for almost everyone, and grinding at home was miserable work, so commercial bakeries spread. More than thirty have been found in Pompeii. Many combine mill, oven and stable in a single building, with flour dust, animals and an open fire all together.",
+"In 2023, archaeologists announced a bakery in Regio Nine with no proper way out and small barred windows, where enslaved people and donkeys seem to have been locked in to work. Curved marks in the paving guided the animals around in the dark. Keep that in mind when a bakery looks charming."
+],
+[
+"Names on these walls include women called Victoria, Fortunata and others, praised or mocked by clients. Some of the writing seems to be by the women themselves. For most of them, it is the only trace that they ever lived.",
+"Early excavators found erotic objects all over town and labelled every other building a brothel, at one point counting more than thirty. Later scholars got stricter, and the number collapsed. The Romans simply had such images in dining rooms, gardens and baths. It says as much about the nineteenth century as it does about the first."
+],
+[
+"Look for a sundial inscription in your imagination: one found here was written in Oscan, the language spoken in Pompeii before Latin took over. It said that the money had come from fines. So the clock was paid for by people who had broken the rules.",
+"Notice how the men’s section is bigger and grander than the women’s, and how they share the furnace between them. The Romans put the two hot rooms back to back so that one fire could heat both. Even inequality was energy efficient."
+],
+[
+"Imagine this corner with a water tower, a lead tank set high on a pillar. Pompeii lies on a slope, so water from the aqueduct would have rushed down with too much pressure. These towers broke the fall in stages before the water reached homes and fountains.",
+"Look at the shop thresholds too. The long groove held wooden shutters, slotted in one by one, and the last panel was the door. You can tell from the stone which openings were shops, even when nothing else is left.",
+"Look into the ruts as well. Heavy wheels wore the stone down so badly that streets had to be repaved. In a few places you can find traces of molten iron, poured or splashed into the cracks as a quick repair."
+],
+[
+"Rituals here happened every day. At dawn the doors opened to show the goddess, and in the afternoon there was a ceremony with sacred water. For most Roman gods you turned up on festival days. Isis was there for you daily, and that was new.",
+"Excavators found bones and food remains on and around the altars, and are said to have found the priests’ last meal still on a table. William Hamilton, the British ambassador and a volcano addict, drew the excavations as they went on. Prints of this small temple then helped start a fashion for all things Egyptian, well before Napoleon’s expedition."
+],
+[
+"What was on? Tragedy existed, but by this time the crowds preferred mime and pantomime. Mime was comic, often rude, with speaking actors and even women on stage. Pantomime was a solo dancer in a mask with a closed mouth, playing every role in turn, backed by a chorus and musicians. The stars had fan clubs, and graffiti here shouts the name of one of them, Actius Anicetus.",
+"Look for square stone blocks with holes, high up at the back wall. They held the masts for the awning. Notices for shows proudly promised, there will be awnings. Some also promised sprinkling, which meant scented water sprayed over the hot audience. That is a special effect that few theatres today would risk.",
+"If you have ever hung a light, think about the sun as the only lantern. No blackout, no cue, and no way to hide a scene change. Everything had to be carried by the voice, the mask, the costume and that great painted wall behind."
+],
+[
+"Gladiators were mostly enslaved men, prisoners and condemned criminals, along with a few volunteers who signed away their rights for money. They were expensive to train, so most fights did not end in death. Being killed in the arena was a risk. Being killed every time would have been bad business.",
+"They were also celebrities. Graffiti from another gladiator house in town calls Celadus the Thracian the one who makes the girls sigh. It may have been written by the girls. More likely, it was written by Celadus."
+],
+[
+"One of the famous finds was a group of skeletons with a lantern, a pickaxe and a hoe. They may have been residents trying to break out through the wall, or people who came after the disaster to rescue valuables and were caught by collapsing ash or bad air. Either way, they had the tools for the job and missed the silver under their feet.",
+"Find the private bathing rooms, with a mosaic of a dark-skinned attendant carrying water jugs at the doorway, drawn as a crude caricature. The Romans could be cruel in their jokes, and the house shows that next to its Homer."
+],
+[
+"A toga was a huge piece of white wool, very hard to wash, and politicians chalked theirs to stand out. The Latin word for that bright white, candidus, gives us candidate. So the laundry on this street and the election slogans outside really do belong together.",
+"The slogans have personality. Neighbours, goldsmiths, fruit sellers and mule drivers all endorse candidates. One claims the support of the late drinkers, and another of the petty thieves. Those were probably jokes by the opposition, which makes them some of the oldest attack ads we have."
+],
+[
+"The painter probably had a famous Greek picture of Venus at the back of his mind, but he was also solving a practical problem. The garden is small. Paint a fence, a fountain and some birds, and suddenly the wall is a window. Look for Mars on one side, painted as if he were a statue standing among the plants.",
+"Real gardens here were studied by Wilhelmina Jashemski, an American scholar who spent decades filling root cavities with plaster and analysing pollen. Thanks to her, we know what grew where: vines, fruit trees, herbs. Many gardens you pass today are planted from her research."
+],
+[
+"The arena floor lies below ground level. Builders dug down, and used the earth to hold up the seating. There are no underground rooms or lifts like those in the Colosseum, so animals and fighters came in at ground level, through the two big corridors at either end.",
+"Morning was for animal hunts, midday for executions, and the afternoon for the gladiators. The painted parapet around the arena, with fights and hunters, was bright when it was found in 1815. It fell apart within months. We know it only because somebody drew it in time.",
+"The 1971 film nearly failed for a very modern reason: there was not enough electricity. The crew is said to have run a long cable from the town. So Pink Floyd’s Echoes was powered by an extension lead."
+],
+[
+"Look at the size, roughly a hundred and forty metres by a hundred. This is bigger than a football pitch, all in the service of young men looking fit. Augustus wanted a disciplined generation, and architecture was one of his tools.",
+"In the eruption, many people sheltered under these porticoes or died trying to reach the gate nearby. One of them carried a set of surgical instruments in a small case. He may have been a doctor, bringing his tools along to help, or simply to start again somewhere else."
+],
+[
+"What happened in those last minutes is still debated. Some researchers argue for instant death from heat. Others think that people choked on the ash. The curled arms, like a boxer’s, are caused by heat acting on muscles and do not mean that they were fighting it off.",
+"It is worth asking what we owe them. They did not choose to be looked at. Some visitors find the casts essential, because they turn a ruin back into a place where people died. Others feel uneasy. You are allowed to feel both."
+],
+[
+"Look for the tomb with a painted or carved scene of gladiators or offerings, and for closed doors carved in stone. The fake door is a common idea in Roman tombs. It hints that there is a house behind, and that you cannot go in.",
+"This was also one of the first areas to be dug, from the seventeen sixties, and one of the first bits of Pompeii that travellers on the Grand Tour saw. It became the model for picturesque cemeteries and for a lot of gloomy poetry. You arrive from town. They arrived here first, through the dead."
+],
+[
+"Look closely at the red. The brightest part contains cinnabar, a mercury ore that was brought from Spain and cost a fortune. Painters were not trusted with it. The client normally supplied it separately, and Pliny complains that painters stole it by rinsing their brushes too often.",
+"The room was found in 1909. In the following decades, conservators covered the paintings with wax to protect them, which gave them a glossy, darker look. A big restoration finished in 2015 used lasers for part of the cleaning. The colours you see are closer to the original than what your grandparents would have seen.",
+"One last thing. Follow the frightened woman’s gaze, and you will find that it crosses the corner of the room to the scene of the whip. The story jumps through the space where you are standing. You are not in front of this painting. You are inside it."
+]
+];
+const YAP={
+"I.4.25": [
+"This is one of the largest properties in town, made by joining two older houses. It belonged to a branch of the Popidius family, old local aristocrats. The name comes from a bronze Apollo playing the lyre, now in Naples.",
+"Around one of the garden pools stood a set of bronze animals, including a wild boar attacked by two dogs. Water poured among them, so the hunt was always going on, right next to dinner."
+],
+"I.6.2": [
+"Below this house runs a vaulted corridor, lit from above, that was once covered in scenes from the Trojan War. Later, the owners gave up on Homer and used it to store wine.",
+"Several people sheltered here and then tried to escape across the garden over the fallen pumice. Casts were made of them, and one pair became famous for seeming to hold each other."
+],
+"I.6.4": [
+"Look for a small room with a delicate white stucco frieze on a blue background. It tells the end of the Iliad: Hector’s death, his body dragged behind the chariot, and his old father begging to have it back.",
+"Work was going on here when the volcano erupted. Heaps of building material were found, a reminder of how unfinished the town was."
+],
+"I.6.15": [
+"This is a fairly small, old-fashioned house with a stern façade, and it is open while its neighbour, the House of Octavius Quartio, is closed. The name comes from election notices for Lucius Ceius Secundus.",
+"Go through to the garden. The back wall has a big, wild scene with lions, leopards and boars, and the side walls show landscapes from the Nile. A tiny yard got a whole safari."
+],
+"I.7.1": [
+"You see this one from outside, and the floor is the reason to stop. There is a chained dog at the entrance, and the hall behind has a mosaic carpet of framed animals and birds.",
+"It is a middle-sized house spending its money right where passers-by would look. Every street has one."
+],
+"I.7.11": [
+"The house is named after a bronze statue of a young man, in old Greek style, which the owner had converted into a lamp holder. Think of buying a museum piece and wiring it up as a lamp.",
+"In the garden is an outdoor dining area with sloping couches, under what would have been a shady pergola, with little Nile scenes painted around it. The owner may have been a rich former slave named Publius Cornelius Tages."
+],
+"I.8.8": [
+"This is a food bar with a fine painted shrine on the back wall, with Mercury, god of trade, and Bacchus, god of wine. Those are the only two gods a bar really needs.",
+"In one of the jars in the counter, excavators found more than a thousand coins. That may be the last takings, or the owner’s savings, hidden in a hurry."
+],
+"I.9.5": [
+"Two of the bedrooms here are painted as orchards. You would wake up among lemon, cherry and strawberry trees, with birds in the branches and a snake climbing a fig.",
+"There are also Egyptian details, which were fashionable after Augustus conquered Egypt. It is one of the most charming painted interiors in town."
+],
+"I.9.13": [
+"The name comes from a terracotta bust of Ceres, goddess of grain, that was found in a bedroom. The paintings are in an earlier style that imitates grand architecture, with columns and marble panels.",
+"It was a way of having a palace without paying for the marble."
+],
+"I.10.11": [
+"The name comes from a line of verse scratched on a wall, which says that lovers, like bees, live a life of honey. Somebody else seems to have added that they wished it were so.",
+"Look up as well. Part of the upper floor survives around the courtyard, which is rare here. It reopened in 2020 after decades of work."
+],
+"I.11.6": [
+"The house is named after a small marble Venus who is lifting her foot to undo a sandal. She wears what looks like a gold bikini, painted onto the marble. She is now in Naples.",
+"The house is small, but it had an expensive goddess. Taste and floor space do not always go together."
+],
+"I.12.8": [
+"This workshop handled garum, the fermented fish sauce that Romans put on almost everything. Fish and salt were left for weeks until the mixture broke down. The closest thing today is South East Asian fish sauce.",
+"Pompeii’s garum was well known, and one local dealer, Umbricius Scaurus, got so rich that he put pictures of his sauce bottles in his floor mosaic. The remains of fish bones were still in the jars here."
+],
+"I.15.3": [
+"Someone scratched a large and very detailed drawing of a cargo ship on the wall here, with the name Europa. It shows the rigging and even a small boat towed behind. The person clearly knew ships.",
+"Behind the house was a commercial garden with vines, vegetables and young trees planted in pots."
+],
+"II.2.2": [
+"This one is closed at the moment, but you may get a peek. Its garden has a long water channel, bridges and fountains, like a small private Nile.",
+"The paintings include Narcissus, and Pyramus and Thisbe. One of them is signed: Lucius painted this. Signed Roman wall paintings are extremely rare, so Lucius got lucky."
+],
+"II.4.6": [
+"Julia Felix owned this huge property, and after the earthquake she turned part of it into a rental business. The notice survives. It offers elegant baths for respectable people, shops with upper rooms, and apartments, on a five-year lease.",
+"She was a woman running an upmarket property business in the first century. The famous paintings of daily life in the Forum, with sellers, a beggar and a schoolboy being beaten, came from here."
+],
+"II.8.6": [
+"This is a large garden, thought to have grown flowers for perfume. Many small glass and terracotta bottles were found. A little statue of Hercules gave the place its name.",
+"Pompeii and the nearby towns were known for perfumed oils made with roses and other flowers. Today it has been replanted, so on a good day, you can smell the business."
+],
+"III.2.1": [
+"The front of this house was once covered in painted notices for elections and gladiator shows. It was a public bulletin board. Bombs in 1943 destroyed most of it.",
+"A good number of Pompeii’s wounds are modern. Allied planes dropped well over a hundred bombs on the site that year."
+],
+"III.3.6": [
+"This building was painted with trophies and weapons, and was perhaps a meeting place for a military-style association, or a store for equipment.",
+"On the sixth of November 2010, it collapsed after heavy rain. The photos went around the world, and the scandal helped to bring about the Great Pompeii Project, with over a hundred million euros for repairs. Many houses you can enter today are open because this one fell down."
+],
+"V.1.26": [
+"Lucius Caecilius Jucundus was a banker and auctioneer. A box with more than a hundred and fifty wax tablets was found here: his receipts, with sums, dates and witnesses. We know his cash flow better than that of most emperors.",
+"This is also where the carved scene of the earthquake was found, with the temple leaning over. And if you learned Latin with the Cambridge course, yes, this is that Caecilius, the one who is in the garden."
+],
+"V.2": [
+"The name has nothing to do with Romans. The house was being dug in 1893, when the Italian king and queen celebrated their silver wedding anniversary.",
+"The entrance hall is among the grandest in Pompeii, with four very tall columns around the rain pool. It was built to make you look up and feel small before you met the owner."
+],
+"V.4": [
+"This house is small and exquisite. The walls have some of the finest paintings in the so-called Third Style: dark, flat panels, thin as lace, with little pictures floating in the centre.",
+"Look for tiny villas by the sea, and for the wedding of Venus and Mars. It proves that you did not need a huge house to have the best taste in the street."
+],
+"V.6.12": [
+"In 2018, workers securing the edge of the excavation found this bedroom. On the wall is Leda with Jupiter, who has turned himself into a swan. She looks straight out at you, and that is what makes it so startling.",
+"In the hall is Narcissus staring at his reflection. A third of the town is still under the ground. This is what is left to find."
+],
+"VI.1.10": [
+"Around forty surgical instruments were found here: probes, forceps, hooks, and a speculum that a modern doctor would recognise at once. Whoever lived here was a professional.",
+"The house is also one of the oldest in Pompeii, built with large blocks of limestone. The street has been hit by wars, earthquakes and a volcano, and those blocks are still doing their job."
+],
+"VI.2.4": [
+"This is an old and dignified house that later added a bakery, a bar and perhaps guest rooms. It shows how a grand home could be turned into an income.",
+"The name comes from an election notice, not from the owner. A bomb hit it in 1943, and what you see has been partly rebuilt."
+],
+"VI.6.1": [
+"The house fills an entire block. A painted notice gives the deal: shops with upper rooms, fine apartments and a house, to let from the first of July. Interested people should see Primus, slave of the owner, Gnaeus Alleius Nigidius Maius.",
+"So we have the landlord, the agent and the move-in date. Just the rent is missing. Maius, by the way, also paid for gladiator shows."
+],
+"VI.7.20": [
+"The house got its name from a set of silver vessels that was discovered here in the eighteen thirties, including cups with centaurs and cupids. They went to Naples.",
+"Silver tableware was both beauty and savings. You could drink from it in good times and melt it down in bad ones."
+],
+"VI.7.23": [
+"This house sits near the city wall and is known for its garden, with a small painted summer pavilion decorated with glass mosaic.",
+"Apollo appears in several of the paintings. The owners had a favourite, and made sure you noticed."
+],
+"VI.8.23": [
+"This one is closed right now. Its treasure is a fountain shaped like a small temple, covered with bright glass mosaic and seashells, at the back of the garden.",
+"From the street, with all the doors open, you would have seen it glittering at the end of the view. That was the whole idea."
+],
+"VI.9.2": [
+"The big garden here has one of the most elaborate pools in town, with little steps for the water to run down. Beside it is a dining room with columns inside, a style the Romans called Corinthian.",
+"The house is named after a painting of Meleager, the hero of the great boar hunt."
+],
+"VI.9.3": [
+"This is one of the older grand houses on Via di Mercurio, with parts of its early decoration in plaster made to look like blocks of marble.",
+"A fine mosaic of a lion tamed by cupids came from here. Love beats strength, in very small stones."
+],
+"VI.9.6": [
+"Castor and Pollux, the twin Dioscuri, were painted at the entrance and gave the house its name. The hall has twelve columns, far more than anyone needed.",
+"Its paintings were so admired that they were cut out and taken away. Some are in Naples, and a few pieces are in London."
+],
+"VI.11.9": [
+"Here is a mosaic of a labyrinth, with Theseus fighting the Minotaur in the centre. Around the room are some of the best early paintings in town, with columns that seem to open the wall onto a sanctuary.",
+"The house also had its own baths and a bakery. You could get lost, clean and fed in the same place."
+],
+"VI.15.8": [
+"A quiet little house with light walls and fine decoration. The name comes from the Prince of Naples, who attended the excavation in 1898.",
+"Digs were sometimes staged for royal visitors. Good finds could be reburied in advance and discovered again right on time."
+],
+"VI.16.7": [
+"The name comes from small discs of glass, set in a bedroom wall, with cupids in gold leaf. Many people find this the most elegant garden in Pompeii.",
+"One side of it is raised like a stage, with steps in the middle, and marble theatre masks hang between the columns and peer out of the plants. The owner may have been a relative of Nero’s wife, and Nero was famously stage-struck. In one corner is a shrine to Egyptian gods."
+],
+"VI.16.15": [
+"This little house is closed at the moment. It is known for a big painted altar scene and for the fine, small paintings packed into its few rooms.",
+"It is one of the tiny homes that prove that good painters did not work just for the rich."
+],
+"VII.1.47": [
+"At the entrance, a mosaic says salve lucrum. Welcome, profit. No mission statement has ever been more honest.",
+"The owner, Siricus, joined two houses together and decorated one room with large scenes from myth. Business had clearly been good."
+],
+"VII.2.6": [
+"This is where one of the most famous faces of the Roman world was found, or rather two of them. A man holds a papyrus scroll. The woman beside him holds writing tablets, and touches a pen to her chin. She is shown as his equal, educated and present.",
+"They are usually identified as the baker Terentius Neo and his wife. There was a bakery attached to the house. The portrait is in Naples, and her name is lost."
+],
+"VII.2.11": [
+"This was a dye workshop. Wool was heated with plants, minerals and other colouring in lead cauldrons over small fires. Imagine the steam, and the smell.",
+"Colour told people who you were. The most expensive purple came from sea snails, and most of what people wore in this street was a good deal more modest."
+],
+"VII.2.16": [
+"This elegant house had a strong line-up of Greek myths. The best known shows Theseus just after he has killed the Minotaur, with the rescued children of Athens kissing his hands. It is now in Naples.",
+"It is a rare thing in ancient art: the moment after the action, when everybody is simply relieved."
+],
+"VII.4.1": [
+"A local politician called Marcus Tullius built this temple on his own land, with his own money. It honours the Fortune of the emperor Augustus.",
+"So it is religion, loyalty and self-promotion in one building, on the best corner in town. He made sure that the inscription explained that he had paid for all of it."
+],
+"VII.4.31": [
+"This large house runs from one street to the next, with two gardens in a row. The capitals of its columns were painted in colour, and so was much of the town.",
+"We are used to pale ruins. Put the paint back in your mind: red, yellow, blue and black, on almost everything."
+],
+"VII.4.48": [
+"The name comes from a large hunting scene on the garden wall, with wild animals in a rocky landscape. It has faded badly. We know it best from old watercolours.",
+"That is the sad side of excavation. The moment something is uncovered, it begins to disappear."
+],
+"VII.9.1": [
+"Eumachia was a public priestess from a rich wine and brick family, and she put her name on one of the largest buildings in the Forum. The fullers, who cleaned cloth, set up a statue of her inside.",
+"What was it for? A wool market, a guild hall, a slave market: all have been suggested. Look at the marble door frame, with acanthus leaves full of tiny animals. Take time to find the snail."
+],
+"VII.9.2": [
+"A small shrine for the cult of the emperor. The marble altar in the middle is the highlight. It shows a bull being led to sacrifice, with a priest covering his head and a flute player drowning out bad noises.",
+"Behind them you see a temple, which may be this one. An altar with a picture of itself being used."
+],
+"VII.15.2": [
+"The mosaic at the threshold shows ships’ prows in their berths, which gave the house its name. Under the garden is a large storage area, so the owner probably dealt in goods.",
+"He was close to the road from the sea gate, and he told you his business before you came through the door."
+],
+"VII.16": [
+"These private baths stood outside the gate, with big windows facing the sea and a heated pool. They were smart and modern, and men and women seem to have used the same rooms.",
+"In the changing room are small erotic pictures above painted, numbered boxes. One theory is that they helped you remember where you had left your clothes. They were not on the open list I found, so check at the gate."
+],
+"VII.16.22": [
+"This was a luxury home built over the old city wall, going down in terraces towards the sea. It had a semicircular room with large windows. The view was the most expensive decoration.",
+"The coast used to be much nearer, so picture boats and sunset where you now see modern buildings."
+],
+"VII.7.10": [
+"A small house by the road from the sea gate, named after the twins who, in legend, founded Rome.",
+"It had a painted garden with animals, in a plot barely large enough for real plants. By now you will have noticed that this was a local speciality."
+],
+"VIII.1.3": [
+"This was the sanctuary of Venus, protector of Pompeii, on a terrace with a view over the sea. Sailors would have seen it as they came in. The earthquake destroyed it, and rebuilding had barely started when the volcano erupted.",
+"The bronze figure here is Daedalus, by Igor Mitoraj. It is a modern work, and it is a rather good fit: the craftsman who made wings, looking out over a town that did not get away."
+],
+"VIII.2.16": [
+"This is a huge house with more than sixty rooms, on several levels down the slope. It is named after its black and white floors.",
+"You can walk along them for a long time and never see quite the same pattern twice. The view at the back would have reached the sea and the mountains of Sorrento."
+],
+"VIII.3.8": [
+"The entrance has a mosaic of a boar attacked by dogs. Then look around the edge of the main hall, where the border is a city wall, complete with towers and gates.",
+"So the owner’s house was, quite literally, his own fortified town."
+],
+"VIII.7.17": [
+"The Small Theatre was built around 80 BC with a full roof, for about fifteen hundred people. It was for concerts and recitals, where people wanted to hear every word.",
+"Look for kneeling stone giants at the ends of the seating, holding up the walls on their shoulders. The same two magistrates also built the Amphitheatre. One of them, it is thought, got rich on land taken from the losers of a civil war."
+],
+"VIII.7.25": [
+"This is the smallest temple in Pompeii. It is linked with Aesculapius, god of healing, or with an old form of Jupiter called Meilichius. Scholars still argue.",
+"The altar in front looks too big for the building. If you were ill, you probably did not mind."
+],
+"VIII.7.30": [
+"This leafy terrace holds the remains of a Greek-style temple from the sixth century BC, one of the oldest buildings in Pompeii. It was dedicated to Athena, and probably also to Hercules, who in legend had founded the town.",
+"By the year 79, it was already more than six hundred years old. For the people who lived here, this was the ruin."
+],
+"IX.3.5": [
+"We know the owner from a painted letter addressed to Marcus Lucretius, priest of Mars and town councillor. It is odd to have your post on the wall, but it did the trick.",
+"The garden is raised like a little stage. At the back is a fountain with old Silenus, and marble animals are placed around the pool like actors. From the front door you had a perfect seat."
+],
+"IX.4": [
+"These baths were never finished. After the earthquake, the town cleared an entire block of houses to build something big and modern, with large sunny windows and a sweating room.",
+"There is no separate section for women, which might mean different hours, or mixed bathing. Workers were still busy here in the year 79. Nobody ever took a bath in them."
+],
+"IX.8.6": [
+"This was excavated in 1879, eighteen hundred years after the eruption, and got its name from the anniversary.",
+"From its household shrine comes a painting of Bacchus dressed as a bunch of grapes, standing next to a tall mountain covered with vineyards. It is probably Vesuvius, as people knew it before: green, generous and harmless."
+],
+"IX.12.9": [
+"Painters were decorating a room here on the day itself. They left their pots of colour, their brushes and compasses, and a wall that was half done.",
+"It taught us how they worked. One team member laid out lines, others filled the panels, and the best painter did the central scene, all while the plaster was wet. And then they ran."
+],
+"IX.13.1": [
+"Julius Polybius ran for office, and his name was on notices outside. In the hall there is a fake door painted on the wall, so that the room looks symmetrical.",
+"About a dozen people died in the back rooms, including a young woman late in pregnancy. They had stayed inside and waited for the stones to stop. It was a sensible decision, and it was the wrong one."
+],
+"IX.14.4": [
+"This is a grand house near the Nola Gate, with a large hall of tall columns. A strongbox stood there, fixed in place, for all to see.",
+"It is on the quiet side of town. If you made it as far as this, you have probably left the tour groups behind."
+]
+};
+S.forEach((s,i)=>{s.it=IT[i];s.a=s.a.concat(MORE[i])});
+const $=i=>document.getElementById(i),OX=[0,1299.3,2600.5],OY=[0,821.8],MPP=.4524;
+S.forEach(s=>{const X=OX[s.t[0]]+s.x/.96667,Y=OY[s.t[1]]+s.y/.96667;s.px=X-120;s.py=Y;
+ s.lon=14.47892+(X-590)/186413.5;s.lat=40.752673-(Y-430)/246060});
+/* blocks: centre of each insula on the map picture, matched by eye to pompeiiinpictures' numbered plans */
+const RN=['','I','II','III','IV','V','VI','VII','VIII','IX'];
+const B={1:'1,2515,1430 2,2450,1330 3,2380,1230 4,2300,1110 5,2590,1400 6,2430,1040 7,2490,980 8,2610,980 9,2680,920 10,2530,1170 11,2745,880 12,2810,840 13,2900,810 14,2990,960 15,2905,1010 16,2840,1040 17,2765,1065 18,2660,1075 19,2560,1285 20,3040,1120 21,3020,1200 22,2930,1210',
+2:'1,2950,770 2,3040,720 3,3090,690 4,3205,620 5,3339,580 6,3502,774 7,3256,900 8,3230,1060 9,3130,920',
+3:'1,2660,765 2,2720,718 3,2828,682 4,2865,630 5,2965,597 6,3060,540 7,3160,487 8,2410,357 9,2472,321 10,2534,284 11,2591,248 12,2653,212',
+4:'1,2312,362 2,2384,315 3,2455,276 4,2524,233 5,2591,196',
+5:'1,1760,600 2,1890,520 3,2060,430 4,2165,400 5,2250,392 6,1630,420 7,1760,450 8,1920,365',
+6:'1,1010,630 2,1110,680 3,1212,885 4,1265,985 5,1190,650 6,1305,880 7,1255,600 8,1390,850 9,1340,560 10,1450,800 11,1410,500 12,1510,740 13,1590,700 14,1720,690 15,1485,470 16,1570,440 17,1135,890',
+7:'1,2090,1030 2,1890,870 3,1790,770 4,1590,920 5,1440,1000 6,1350,1030 7,1470,1250 8,1575,1250 9,1640,1150 10,1795,1090 11,1920,1065 12,1800,1000 13,1840,1200 14,1940,1150 15,1350,1250 16,1240,1300',
+8:'1,1420,1450 2,1700,1540 3,1720,1400 4,2050,1240 5,1890,1270 6,1930,1390 7,2230,1400',
+9:'1,2190,1000 2,2080,880 3,2020,780 4,1935,720 5,2059,631 6,2140,730 7,2260,950 8,2160,600 9,2245,558 10,2300,450 11,2420,900 12,2490,810 13,2570,790 14,2367,440'};
+const K=[];for(const g in B)for(const t of B[g].split(' ')){const[n,x,y]=t.split(',').map(Number);K.push({g:+g,n,px:x,py:y,id:RN[g]+'.'+n})}
+const byId=id=>K.find(k=>k.id===id);
+/* addresses of the audio stops, by stop number */
+const SA={3:'VIII.1.1',4:'VII.7.32',5:'VII.8',6:'VII.9.7',7:'VII.5.2',8:'VI.8.5',9:'VI.12.2',10:'VI.15.1',12:'VII.2.22',13:'VII.12.18',14:'VII.1.8',16:'VIII.7.28',17:'VIII.7.20',18:'VIII.7.16',19:'I.10.4',20:'I.6.7',21:'II.3.3',22:'II.6',23:'II.7',24:'I.21.2'};
+const HS=`I.4.25|House of the Citharist|2318,1116|Casa del Citarista
+I.6.2|House of the Cryptoporticus|2472,1055|Casa del Criptoportico
+I.6.4|House of the Lararium of Achilles|2405,997|Casa del Larario di Achille
+I.6.15|House of the Ceii||Casa dei Ceii
+I.7.1|House of Paquius Proculus||Casa di Paquio Proculo
+I.7.11|House of the Ephebe|2553,1050|Casa dell’Efebo
+I.8.8|Thermopolium of Vetutius Placidus, a snack bar||Termopolio di Vetutius Placidus
+I.9.5|House of the Orchard, or Floral Bedrooms|2662,864|Casa dei Cubicoli Floreali, Casa del Frutteto
+I.9.13|House of Ceres||Casa di Cerere
+I.10.11|House of the Lovers|2510,1210|Casa degli Amanti
+I.11.6|House of Venus in a Bikini|2723,808|Casa della Venere in Bikini
+I.12.8|Garum workshop, fish sauce||Officina del Garum
+I.15.3|House of the Ship Europa||Casa della Nave Europa
+II.2.2|House of Octavius Quartio, closed at the moment|3040,690
+II.4.6|Praedia of Julia Felix|3142,603|Praedia di Giulia Felice
+II.8.6|Garden of Hercules|3107,1031|Giardino di Ercole
+III.2.1|House of Trebius Valens||Casa di Trebio Valente
+III.3.6|Schola Armaturarum
+V.1.26|House of Caecilius Jucundus, the banker
+V.2|House of the Silver Wedding|1897,467|Casa delle Nozze d’Argento
+V.4|House of Marcus Lucretius Fronto|2162,393|Casa di Marco Lucrezio Frontone
+V.6.12|House of Leda and the Swan|1548,357|Casa di Leda e il Cigno
+VI.1.10|House of the Surgeon|1018,690|Casa del Chirurgo
+VI.2.4|House of Sallust|1160,793|Casa di Sallustio
+VI.6.1|House of Pansa||Casa di Pansa
+VI.7.20|House of the Silverware|1243,585|Casa dell’Argenteria
+VI.7.23|House of Apollo|1184,497|Casa di Apollo
+VI.8.23|House of the Small Fountain, closed at the moment||Casa della Fontana Piccola
+VI.9.2|House of Meleager|1310,507|Casa di Meleagro
+VI.9.3|House of the Centaur|1320,562|Casa del Centauro
+VI.9.6|House of the Dioscuri||Casa dei Dioscuri
+VI.11.9|House of the Labyrinth|1442,590|Casa del Labirinto
+VI.15.8|House of the Prince of Naples|1482,442|Casa del Principe di Napoli
+VI.16.7|House of the Golden Cupids|1577,532|Casa degli Amorini Dorati
+VI.16.15|House of the Great Altar, closed at the moment|1560,428|Casa dell’Ara Massima
+VII.1.47|House of Siricus|2005,1015|Casa di Sirico
+VII.2.6|House of Terentius Neo, where the famous portrait of a couple was found||Casa di Terentius Neo
+VII.2.11|Dye workshop of Ubonius|1890,835
+VII.2.16|House of Gavius Rufus
+VII.4.1|Temple of Fortuna Augusta|1492,912|Tempio della Fortuna Augusta
+VII.4.31|House of the Coloured Capitals|1666,895|Casa dei Capitelli Colorati
+VII.4.48|House of the Ancient Hunt||Casa della Caccia Antica
+VII.9.1|Building of Eumachia|1715,1235|Edificio di Eumachia
+VII.9.2|Temple of Vespasian, or Genius of Augustus|1609,1150|Tempio di Vespasiano, Tempio del Genio di Augusto
+VII.15.2|House of the Sailor||Casa del Marinaio
+VII.16|Suburban Baths|1189,1415|Terme Suburbane
+VII.16.22|House of Fabius Rufus|1248,1098|Casa di Fabio Rufo
+VII.7.10|House of Romulus and Remus|1388,1376|Casa di Romolo e Remo
+VIII.1.3|Sanctuary of Venus|1364,1475|Tempio di Venere
+VIII.2.16|House of the Geometric Mosaics|1642,1492|Casa dei Mosaici Geometrici
+VIII.3.8|House of the Boar|1791,1290|Casa del Cinghiale
+VIII.7.17|Small Theatre, or Odeion|2333,1373|Teatro Piccolo
+VIII.7.25|Temple of Aesculapius|2277,1257|Tempio di Asclepio, Tempio di Esculapio
+VIII.7.30|Triangular Forum and Doric Temple|2150,1464|Foro Triangolare, Tempio Dorico
+IX.3.5|House of Marcus Lucretius||Casa di Marco Lucrezio
+IX.4|Central Baths|1935,705|Terme Centrali
+IX.8.6|House of the Centenary|2161,586|Casa del Centenario
+IX.12.9|House of the Painters at Work|2495,783|Casa dei Pittori al Lavoro
+IX.13.1|House of Julius Polybius|2565,800|Casa di Giulio Polibio
+IX.14.4|House of Obellius Firmus|2367,434|Casa di Obellio Firmo`.split('\n').map(l=>{const[ad,n,c,it='']=l.split('|'),k=byId(ad.split('.').slice(0,2).join('.')),q=c&&c.split(',').map(Number);return{ad,n,k,it,a:YAP[ad],px:q?q[0]:k.px,py:q?q[1]:k.py,exact:!!q}});
+const ll=(x,y)=>[(40.752673-(y-430)/246060).toFixed(6),(14.47892+(x+120-590)/186413.5).toFixed(6)];
+const gmap=(x,y)=>`https://www.google.com/maps/dir/?api=1&destination=${ll(x,y).join()}&travelmode=walking`;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let heard=new Set(get('pg-heard',[])),me=get('pg-me',null),atStop=get('pg-at',null),rate=get('pg-rate',1),cur=0,now=null,placing=false;
+
+/* map */
+const map=$('map'),W=3720,HH=1684;let z=.62,tx=0,ty=0,rot=0;
+const fwd=(x,y)=>{const c=Math.cos(rot),s=Math.sin(rot);return[tx+z*(c*x-s*y),ty+z*(s*x+c*y)]};
+const inv=(X,Y)=>{const c=Math.cos(rot),s=Math.sin(rot),dx=X-tx,dy=Y-ty;return[(c*dx+s*dy)/z,(-s*dx+c*dy)/z]};
+$('pins').innerHTML=S.map((s,i)=>`<button class="pin" data-i="${i}" aria-label="${i+1}. ${s.n}"><i>${i+1}</i></button>`).join('');
+const pins=[...document.querySelectorAll('.pin')];
+$('blocks').innerHTML=K.map((k,i)=>`<button class="ins" data-b="${i}" aria-label="Regio ${RN[k.g]}, Insula ${k.n}"><i>${k.id}</i></button>`).join('');
+const tags=[...document.querySelectorAll('.ins')];let block=null,mark=null,nextI=null,following=false,acc=30,touched=0;
+function draw(){const w=map.clientWidth,h=map.clientHeight,min=Math.max(h/HH,w/W);z=Math.min(1.9,Math.max(min,z));
+ if(!rot){tx=Math.min(0,Math.max(w-W*z,tx));ty=Math.min(0,Math.max(h-HH*z,ty))}
+ else{const c=inv(w/2,h/2),cx=Math.min(W,Math.max(0,c[0])),cy=Math.min(HH,Math.max(0,c[1]));if(cx!==c[0]||cy!==c[1]){const q=fwd(cx,cy);tx+=w/2-q[0];ty+=h/2-q[1]}}
+ $('img').style.transform=`translate(${tx}px,${ty}px) rotate(${rot}rad) scale(${z})`;
+ pins.forEach((p,i)=>{const q=fwd(S[i].px,S[i].py);p.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+ tags.forEach((t,i)=>{const k=K[i],on=k===block,q=on?fwd(mark[0],mark[1]):fwd(k.px,k.py),v=(on||z>=.62)&&q[0]>-40&&q[1]>-30&&q[0]<w+40&&q[1]<h+30;t.hidden=!v;if(v)t.style.transform=`translate(${q[0]}px,${q[1]}px)`});
+ $('me').hidden=!me||atStop!=null;if(me){const q=fwd(me[0],me[1]);$('me').style.transform=`translate(${q[0]}px,${q[1]}px)`}
+ $('acc').hidden=!following||!me;if(following&&me){const q=fwd(me[0],me[1]),d=2*acc/MPP*z;$('acc').style.cssText=`width:${d}px;height:${d}px;transform:translate(${q[0]-d/2}px,${q[1]-d/2}px)`}
+ $('north').firstChild.style.transform=`rotate(${rot}rad)`}
+function center(x,y,nz){if(nz)z=nz;tx=0;ty=0;const q=fwd(x,y);tx=map.clientWidth/2-q[0];ty=map.clientHeight/2-q[1];draw()}
+function rotateAt(x,y,d){const c=Math.cos(d),s=Math.sin(d),dx=tx-x,dy=ty-y;tx=x+c*dx-s*dy;ty=y+s*dx+c*dy;rot+=d;rot=Math.atan2(Math.sin(rot),Math.cos(rot));draw()}
+function zoomAt(x,y,f){const o=z;z*=f;const lo=Math.max(map.clientHeight/HH,map.clientWidth/W);z=Math.min(1.9,Math.max(lo,z));tx=x-(x-tx)*z/o;ty=y-(y-ty)*z/o;draw()}
+const pt=new Map();let moved=0,downPin=null;
+const loc=e=>{const r=map.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+map.addEventListener('pointerdown',e=>{if(e.target.closest('#zoom,#att'))return;touched=Date.now();if(!pt.size){moved=0;downPin=e.target.closest('.pin,.ins')}else moved=99;pt.set(e.pointerId,loc(e));try{map.setPointerCapture(e.pointerId)}catch{}});
+map.addEventListener('pointermove',e=>{const a=pt.get(e.pointerId);if(!a)return;const b=loc(e);
+ if(pt.size===1){tx+=b[0]-a[0];ty+=b[1]-a[1];moved+=Math.hypot(b[0]-a[0],b[1]-a[1]);pt.set(e.pointerId,b);draw()}
+ else{const o=[...pt].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(a[0]-o[0],a[1]-o[1])||1,d1=Math.hypot(b[0]-o[0],b[1]-o[1]);
+  let da=Math.atan2(b[1]-o[1],b[0]-o[0])-Math.atan2(a[1]-o[1],a[0]-o[0]);da=Math.atan2(Math.sin(da),Math.cos(da));
+  tx+=(b[0]-a[0])/2;ty+=(b[1]-a[1])/2;pt.set(e.pointerId,b);const mx=(b[0]+o[0])/2,my=(b[1]+o[1])/2;zoomAt(mx,my,d1/d0);rotateAt(mx,my,da)}});
+const up=e=>{if(!pt.has(e.pointerId))return;const b=loc(e);pt.delete(e.pointerId);if(!pt.size&&rot&&Math.abs(rot)<.07){const w=map.clientWidth/2,h=map.clientHeight/2;rotateAt(w,h,-rot);rot=0;draw()}if(e.type==='pointercancel'||pt.size||moved>9)return;
+ if(placing){me=inv(b[0],b[1]);put('pg-me',me);atStop=null;put('pg-at',null);marks();setPlacing(false);draw();list(true)}
+ else if(downPin)pick(downPin)};
+const pick=p=>p.dataset.b?openBlock(K[+p.dataset.b]):open(+p.dataset.i);
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+map.addEventListener('click',e=>{const p=e.target.closest('.pin,.ins');if(p&&e.detail===0)pick(p)});
+map.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=loc(e);if(e.shiftKey)rotateAt(x,y,(e.deltaY||e.deltaX)/400);else zoomAt(x,y,Math.exp(-e.deltaY/400))},{passive:false});
+$('rot').onclick=()=>rotateAt(map.clientWidth/2,map.clientHeight/2,Math.PI/4);
+$('north').onclick=()=>{rotateAt(map.clientWidth/2,map.clientHeight/2,-rot);rot=0;draw()};
+$('zi').onclick=()=>zoomAt(map.clientWidth/2,map.clientHeight/2,1.5);$('zo').onclick=()=>zoomAt(map.clientWidth/2,map.clientHeight/2,1/1.5);
+const ro=new ResizeObserver(draw);ro.observe(map);
+
+/* where am I */
+function setPlacing(v){placing=v;$('hint').hidden=!v;$('here').setAttribute('aria-pressed',v)}
+$('here').onclick=()=>{$('list').hidden=true;$('all').textContent='All stops';setPlacing(!placing)};
+const dist=s=>Math.hypot(s.px-me[0],s.py-me[1])*MPP;
+const dirn=s=>['east','south-east','south','south-west','west','north-west','north','north-east'][(Math.round(Math.atan2(s.py-me[1],s.px-me[0])/(Math.PI/4))+8)%8];
+const m10=d=>Math.round(d/10)*10;
+const rowH=(i,near,f)=>{const s=S[i];return`<button class="row${heard.has(i)?' heard':''}" data-i="${i}"><b>${i+1}</b><span>${s.n}<small>${f&&s.it?s.it:s.s}</small></span>${me?`<em>${m10(dist(s))} m ${near?dirn(s):''}</em>`:''}</button>`};
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’'.,\-]/g,' ').replace(/\s+/g,' ').trim();
+const lev=(a,b)=>{let q=[],p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[b.length]};
+const fz=(x,ts)=>x.length>3&&ts.some(t=>lev(x,t)<=(x.length>6?2:1)||(t.length>x.length&&lev(x,t.slice(0,x.length))<=1));
+const stopsIn=k=>S.map((s,i)=>i).filter(i=>SA[i+1]&&SA[i+1].split('.').slice(0,2).join('.')===k.id),housesIn=k=>HS.filter(h=>h.k===k);
+const hrow=h=>`<button class="row" data-h="${HS.indexOf(h)}"><b class="ad">${h.ad}${heard.has(h.ad)?' ✓':''}</b><span>${h.n}${h.it?`<small>${h.it}</small>`:''}</span></button>`;
+const brow=k=>{const t=[...stopsIn(k).map(i=>S[i].n),...housesIn(k).map(h=>h.n.split(',')[0])].slice(0,3).join(', ');return`<button class="row" data-b="${K.indexOf(k)}"><b class="ad">${k.id}</b><span>Regio ${RN[k.g]}, Insula ${k.n}<small>${t||'Show this block on the map'}</small></span></button>`};
+const num=t=>{if(/^\d+$/.test(t))return+t;if(!/^[ivx]+$/.test(t))return 0;const v={i:1,v:5,x:10};let n=0;[...t].forEach((c,i)=>{const a=v[c],b=v[t[i+1]]||0;n+=a<b?-a:a});return n};
+function address(q){const t=norm(q).replace(/[^a-z0-9]+/g,' ').replace(/([a-z])(?=\d)/g,'$1 ').replace(/(\d)(?=[a-z])/g,'$1 ').split(' ').filter(w=>w&&!/^(regio|regione|region|reg|r|insula|insulae|ins|block|door|no|n|number|numero)$/.test(w));
+ if(!t.length||t.length>3)return null;const g=num(t[0]);if(!g||g>9)return null;if(t.length===1)return{g};const n=num(t[1]);if(!n)return null;const d=t[2]&&(num(t[2])||(/^[a-z]$/.test(t[2])?t[2]:0));return t[2]&&!d?null:{g,n,d}}
+const alt='<button class="alt">Not listed? Tap the map where you’re standing</button>';
+function res(v){const A=address(v);
+ if(A){const all=K.filter(k=>k.g===A.g),k=A.n&&all.find(k=>k.n===A.n);
+  $('res').innerHTML=(k?(A.d?`<p class="none">Open the block, then use the door plan to find number ${A.d}.</p>`:'')+brow(k)+stopsIn(k).map(i=>rowH(i,false,true)).join('')+housesIn(k).map(hrow).join('')
+   :`<p class="none">${A.n?`There’s no Insula ${A.n} in Regio ${RN[A.g]} on this map. Some old signs use earlier numbers.`:`Regio ${RN[A.g]}. Now pick the insula, the second number on the sign.`}</p>`+all.map(brow).join(''))+alt;return}
+ const w=norm(v).split(' ').filter(Boolean);let o=S.map((s,i)=>i),ho=[],strong=[];
+ if(w.length){const sc=S.map(s=>{const n=norm(s.n+' '+s.it),ts=n.split(' '),b=norm(s.l+' '+s.a.join(' '));return w.every(x=>n.includes(x))?3:w.every(x=>n.includes(x)||fz(x,ts))?2:w.every(x=>n.includes(x)||fz(x,ts)||b.includes(x))?1:0});o=o.filter(i=>sc[i]).sort((a,b)=>sc[b]-sc[a]);
+  ho=HS.filter(h=>{const n=norm(h.n+' '+h.it+' '+h.ad),ts=n.split(' ');return w.every(x=>n.includes(x)||fz(x,ts))});strong=o.filter(i=>sc[i]>1);o=o.filter(i=>sc[i]===1)}
+ const ss=strong.map(i=>rowH(i,false,true)).join('')+ho.map(hrow).join('');
+ $('res').innerHTML=(ss||o.length?ss+o.map(i=>rowH(i,false,true)).join(''):'<p class="none">Nothing matches that. Try the numbers on the sign, like VII 2, or one word, like Fauno or Iside.</p>')+alt}
+function find(){setPlacing(false);$('list').innerHTML='<h2>Find a place</h2><p>Type what’s on a street sign, like Reg VII Ins II, or a name in English or Italian. Tap it to show it on the map and mark it as where you are.</p><input id="q" type="search" placeholder="Reg VII Ins II, or Casa del Fauno" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="search" aria-label="Street sign or place name"><div id="res"></div>';
+ $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map';const q=$('q');q.oninput=()=>res(q.value);q.onkeydown=e=>{if(e.key==='Enter'){const r=$('res').querySelector('.row');if(r)r.click()}};res('');q.focus()}
+$('find').onclick=find;
+function list(near){const o=S.map((s,i)=>i);if(near&&me)o.sort((a,b)=>dist(S[a])-dist(S[b]));
+ $('list').innerHTML=(near?'<h2>Nearest to you</h2><p>Straight-line distances from where you marked yourself. Streets take a little longer.</p>':'<h2>All 26 stops</h2><p>In walking order from Porta Marina. Hollow numbers are ones you’ve heard. Houses stop letting people in at 16:00.</p>')
+ +o.map(i=>rowH(i,near)).join('');
+ $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map'}
+$('all').onclick=()=>{setPlacing(false);if($('list').hidden)list(false);else{$('list').hidden=true;$('all').textContent='All stops'}};
+$('list').onclick=e=>{if(e.target.closest('.alt')){$('list').hidden=true;$('all').textContent='All stops';setPlacing(true);return}const r=e.target.closest('.row');if(r&&(r.dataset.b||r.dataset.h)){goBlock(r,!!$('q'));return}if(r){const f=!!$('q');open(+r.dataset.i);if(f){me=[S[cur].px,S[cur].py];atStop=cur;put('pg-me',me);put('pg-at',cur);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}center(S[cur].px,S[cur].py,Math.max(z,f?.9:.6));if(f){const p=pins[cur];p.classList.remove('ping');void p.offsetWidth;p.classList.add('ping')}}};
+
+/* stop */
+function marks(){pins.forEach((p,i)=>{p.classList.toggle('on',i===cur);p.classList.toggle('heard',heard.has(i));p.classList.toggle('at',i===atStop)});tags.forEach((t,i)=>{t.classList.toggle('on',K[i]===block);t.classList.toggle('at',K[i].id===atStop)});draw()}
+const paras=a=>'<p class="tip">Tap any paragraph to hear from there.</p>'+a.map((p,n)=>`<p class="go" data-p="${n}" tabindex="0" role="button">${p}</p>`).join('');
+function kind(b,yap){$('play').hidden=$('speed').hidden=b&&!yap;$('plan').hidden=!b}
+function goBlock(r,f){const h=r.dataset.h?HS[+r.dataset.h]:null,k=h?h.k:K[+r.dataset.b];openBlock(k,h);
+ if(f){me=[...mark];atStop=k.id;put('pg-me',me);put('pg-at',atStop);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}}
+function openBlock(k,h){halt();block=k;mark=h?[h.px,h.py]:[k.px,k.py];cur=-1;now=h?{a:h.a,key:h.ad}:null;kind(true,!!h);note('');$('list').hidden=true;$('all').textContent='All stops';
+ $('name').textContent=h?h.n.split(',')[0]:`Regio ${RN[k.g]}, Insula ${k.n}`;$('stat').textContent=h?`${h.ad}.${h.exact?'':' The tag marks the block, not the exact door.'}`:`District ${k.g}, block ${k.n}`;
+ $('dir').href=gmap(mark[0],mark[1]);$('plan').href=`https://pompeii.pictures/Plans/${k.id==='II.6'?'regio_2':'plan_'+k.g+'_'+String(k.n).padStart(2,'0')}.htm`;
+ const a=stopsIn(k),b=housesIn(k).filter(x=>x!==h),d=i=>Math.hypot(S[i].px-mark[0],S[i].py-mark[1]),near=S.map((s,i)=>i).sort((p,q)=>d(p)-d(q));nextI=a.length?a[0]:near[0];
+ $('text').innerHTML=(h?paras(h.a):'')+(a.length||b.length?`<p class="look">On this block</p>${a.map(i=>rowH(i,false)).join('')}${b.map(hrow).join('')}`:'')+`<p class="look">Closest audio stops</p>${near.filter(i=>!a.includes(i)).slice(0,3).map(i=>rowH(i,false)).join('')}`;
+ $('text').scrollTop=0;marks();center(mark[0],mark[1],Math.max(z,.75))}
+$('text').onclick=e=>{const r=e.target.closest('.row');if(r){if(r.dataset.i)open(+r.dataset.i);else goBlock(r,false);return}
+ const p=e.target.closest('p.go');if(p&&!String(getSelection()))start(+p.dataset.p)};
+$('text').onkeydown=e=>{const p=e.target.closest('p.go');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();start(+p.dataset.p)}};
+function open(i){if(i!==cur)halt();cur=i;block=null;kind(false);const s=S[i];now={a:s.a,key:i};$('list').hidden=true;$('all').textContent='All stops';note('');
+ $('name').textContent=`${i+1}. ${s.n}`;$('stat').textContent=(SA[i+1]?SA[i+1]+'. ':'')+s.s;
+ $('dir').href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat.toFixed(6)},${s.lon.toFixed(6)}&travelmode=walking`;
+ $('text').innerHTML=`<p class="look">Look for: ${s.l}</p>`+paras(s.a);$('text').scrollTop=0;marks();
+ requestAnimationFrame(()=>{const[x,y]=fwd(s.px,s.py);if(x<30||y<30||x>map.clientWidth-60||y>map.clientHeight-30)center(s.px,s.py)})}
+$('next').onclick=()=>open(cur<0?nextI:(cur+1)%S.length);
+let folded=false;$('fold').onclick=()=>{folded=!folded;$('text').hidden=folded;$('fold').textContent=folded?'Show text':'Hide text'};
+$('dir').target='_blank';$('dir').rel='noopener';
+
+/* voice: Claude voice when offered, otherwise the phone's own */
+let tts,mode='idle',eng=null,run=0;const syn=window.speechSynthesis;
+const ready=(async()=>{try{tts=await window.claude?.use?.('tts')??null}catch{tts=null}
+ if(tts){tts.onLine?.(({line,id})=>{if(eng==='c'){if(mode==='wait')set('play');hl(id!=null?+id:line)}});tts.onState?.(({state})=>{if(eng!=='c')return;if(state==='speaking'&&mode!=='idle')set('play');if(state==='paused')set('pause')})}})();
+const I={play:'<path d="M6 3l16 10L6 23z"/>',pause:'<path d="M5 3h6v20H5zM15 3h6v20h-6z"/>',wait:'<circle cx="5" cy="13" r="3"/><circle cx="13" cy="13" r="3"/><circle cx="21" cy="13" r="3"/>'};
+function set(m){mode=m;const k=m==='play'?'pause':m==='wait'?'wait':'play';$('play').innerHTML=`<svg viewBox="0 0 26 26">${I[k]}</svg>`;$('play').setAttribute('aria-label',{pause:'Pause',play:'Play',wait:'Loading'}[k])}
+function note(t){$('note').hidden=!t;$('note').textContent=t}
+function hl(n){[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
+function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();eng=null;hl(-1);set('idle')}
+function done(){heard.add(now.key);put('pg-heard',[...heard]);eng=null;hl(-1);set('idle');marks()}
+function phone(from,me2,intro){if(!syn||!window.SpeechSynthesisUtterance){set('idle');note('No voice is available right now. The full text is below.');return}
+ eng='p';const a=now.a;const say=n=>{if(me2!==run)return;if(n>=a.length)return done();const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
+  u.onstart=()=>{if(me2===run){set('play');hl(n)}};u.onend=()=>say(n+1);u.onerror=()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}};window.__u=u;syn.speak(u)};syn.cancel();if(intro){const u=new SpeechSynthesisUtterance(intro);u.lang='en-GB';u.rate=rate;u.onstart=()=>{if(me2===run)set('play')};u.onend=()=>say(from);u.onerror=()=>say(from);window.__u=u;syn.speak(u)}else say(from)}
+async function start(from=0,intro=''){halt();const r=run;set('wait');note('');
+ if(tts===undefined){if(syn&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
+  await Promise.race([ready,new Promise(q=>setTimeout(q,5000))]);if(r!==run)return}
+ if(!tts)return phone(from,r,intro);
+ eng='c';let at=from;const off=now.a.slice(from).map((text,i)=>({text,id:String(i+from)}));
+ try{await tts.speak(off,{rate,language:'en'});if(r===run)done()}
+ catch(e){if(r!==run)return;const c=e?.code;if(c==='viewer_stopped'||c==='replaced'){eng=null;hl(-1);set('idle')}
+  else if(c==='rate_limited'){eng=null;set('idle');note('The voice needs a short break. Try again in a minute, or read the text.')}
+  else phone(from,r)}}
+$('play').onclick=()=>{if(mode==='wait'){halt();return}
+ if(mode==='play'){if(eng==='c')tts.pause();else syn.pause();set('pause')}
+ else if(mode==='pause'){if(eng==='c')tts.resume();else syn.resume();set('play')}
+ else start()};
+const sp=()=>$('speed').textContent=`Speed ${rate}×`;sp();
+$('speed').onclick=()=>{const r=[1,1.2,1.4,.8];rate=r[(r.indexOf(rate)+1)%4];put('pg-rate',rate);sp();if(eng==='c')try{tts.setRate(rate)}catch{}};
+set('idle');open(0);center(S[4].px,S[4].py+40,.5);
+
+/* walking mode: live GPS. Only works where the page is allowed to read location (its own web address, not inside another app's frame) */
+let top_=false;try{top_=window.top===window}catch{}
+if(top_&&!window.claude&&'geolocation'in navigator){
+ const said=new Set(),BIG={5:55,14:35,17:38,18:42,22:75,23:75,24:35,25:40,26:45};let watch=null,lock=null;
+ const btn=$('here');btn.textContent='Follow me';
+ const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,go:()=>open(i)})),...HS.filter(h=>h.exact).map(h=>({n:h.n.split(',')[0],px:h.px,py:h.py,key:h.ad,rad:18,go:()=>openBlock(h.k,h)}))];
+ const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
+ function yap(){if(mode!=='idle'||!$('list').hidden||acc>60)return;
+  const c=spots.filter(p=>!said.has(p.key)&&!heard.has(p.key)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>a.d/a.p.rad-b.d/b.p.rad)[0];if(!c)return;
+  const{p,d}=c;said.add(p.key);const w=d<12?`You’re at the ${p.n}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: the ${p.n}.`;p.go();$('skip').hidden=false;center(me[0],me[1]);start(0,w.replace('the Porta','Porta'))}
+ function stop(t){following=false;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
+ btn.onclick=()=>{if(following)return stop('Stopped following you.');
+  $('list').hidden=true;$('all').textContent='All stops';following=true;btn.textContent='Following';btn.setAttribute('aria-pressed',true);note('Finding you. Keep the screen on and I’ll talk about whatever you walk past.');awake();
+  if(syn){const u=new SpeechSynthesisUtterance('Following you.');u.lang='en-GB';syn.speak(u)}
+  let first=true;watch=navigator.geolocation.watchPosition(g=>{const x=(g.coords.longitude-14.47892)*186413.5+470,y=(40.752673-g.coords.latitude)*246060+430;acc=g.coords.accuracy;
+   if(x<-400||y<-400||x>W+400||y>HH+400)return stop('You look to be outside the ruins, so I’ve stopped following.');
+   me=[x,y];atStop=null;put('pg-me',me);put('pg-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap()},
+   e=>e.code===1?stop('Location is blocked for this page. Allow it in your browser’s site settings, then tap Follow me again.'):note('Weak GPS signal. Still trying.'),{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
+ $('skip').onclick=()=>{halt();$('skip').hidden=true;note('Skipped.');setTimeout(yap,300)};
+ setInterval(()=>{if(following&&me)yap()},4000);
+ document.addEventListener('visibilitychange',()=>{if(following&&!document.hidden)awake()});
+}
+}
+</script></body></html>
