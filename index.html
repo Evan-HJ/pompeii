@@ -84,7 +84,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 </div></div>
 <script>
 {
-const VERSION=5;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=6;document.getElementById('ver').textContent='v'+VERSION;
 const H='Open 9:15 to 16:20, last entry 16:00', P='Open air, until 17:00', O='View from outside only';
 // n name, t tile (col,row), x,y in tile picture, s hours, a paragraphs, l look for
 const S=[
@@ -758,13 +758,34 @@ const I={play:'<path d="M6 3l16 10L6 23z"/>',pause:'<path d="M5 3h6v20H5zM15 3h6
 function set(m){mode=m;const k=m==='play'?'pause':m==='wait'?'wait':'play';$('play').innerHTML=`<svg viewBox="0 0 26 26">${I[k]}</svg>`;$('play').setAttribute('aria-label',{pause:'Pause',play:'Play',wait:'Loading'}[k])}
 function note(t){$('note').hidden=!t;$('note').textContent=t}
 function hl(n){[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
-function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();eng=null;hl(-1);set('idle')}
+function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();hush();eng=null;hl(-1);set('idle')}
 function done(){finish(now.key);eng=null;hl(-1);set('idle');marks();doneAt=Date.now()}
-function phone(from,me2,intro){if(!syn||!window.SpeechSynthesisUtterance){set('idle');note('No voice is available right now. The full text is below.');return}
- eng='p';const a=now.a;let any=false;const key=now.key,say=n=>{if(me2!==run)return;if(only)while(n<a.length&&wasP(key,n))n++;if(n>=a.length)return done();if(any&&atBreak&&atBreak())return;any=true;const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
-  u.onstart=()=>{if(me2===run){set('play');hl(n)}};u.onend=()=>{if(me2!==run)return;playedP(key,n,a);say(n+1)};u.onerror=()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}};window.__u=u;syn.speak(u)};syn.cancel();if(intro){const u=new SpeechSynthesisUtterance(intro);u.lang='en-GB';u.rate=rate;u.onstart=()=>{if(me2===run)set('play')};u.onend=()=>say(from);u.onerror=()=>say(from);window.__u=u;syn.speak(u)}else say(from)}
+/* recorded clips (audio/<hash of text>.mp3), used on the page's own address; anything not recorded yet falls back to the phone's voice */
+const cy=(s,h1=0xdeadbeef,h2=0x41c6ce57)=>{for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const the=n=>/^(Porta|Via|Vicolo|Schola)/.test(n)?n:'the '+n;
+const IN={at:n=>`You’re at ${the(n)}.`,near:n=>`Near you: ${the(n)}.`,block:n=>`On the block near you: ${the(n)}.`,back:n=>`Back to ${the(n)}.`,dir:d=>`It’s to the ${d}.`,part:t=>`The story so far, part ${t.part}. ${t.n}.`,title:t=>`${t.n}.`,again:t=>`Back to where we were. ${t.n}.`};
+let clips=null;const aud=new Audio();aud.preload='auto';let audOn=false;
+const loadClips=async()=>{try{clips=new Set(await(await fetch('audio/index.json?t='+Date.now(),{cache:'no-store'})).json())}catch{}};
+if(!window.claude)loadClips();
+const clipOf=t=>{const id=cy(t);return clips?.has(id)?`audio/${id}.mp3`:null};
+const unlock=()=>{if(clips&&aud.paused&&!audOn){aud.src=clipOf('Following you.')||'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';aud.muted=true;aud.play().then(()=>{if(!audOn){aud.pause()}aud.muted=false}).catch(()=>{aud.muted=false})}};
+const hush=()=>{audOn=false;aud.onended=aud.onerror=aud.onplaying=null;aud.pause()};
+function utter(text,{start,end,error}){const u=clipOf(text);
+ const byPhone=()=>{if(!syn||!window.SpeechSynthesisUtterance)return error();const v=new SpeechSynthesisUtterance(text);v.lang='en-GB';v.rate=rate;v.onstart=start;v.onend=end;v.onerror=error;window.__u=v;syn.speak(v)};
+ if(!u)return byPhone();
+ audOn=true;aud.muted=false;aud.src=u;aud.playbackRate=aud.defaultPlaybackRate=rate;let gone=false;const bad=()=>{if(gone)return;gone=true;hush();byPhone()};
+ aud.onplaying=()=>{if(!gone)start()};aud.onended=()=>{if(gone)return;gone=true;audOn=false;end()};aud.onerror=bad;
+ aud.play().catch(e=>{if(e?.name!=='AbortError')bad()});
+ if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:$('name').textContent,artist:'Pompeii audio guide'})}catch{}}
+const warm=t=>{const u=t&&clipOf(t);if(u)fetch(u).catch(()=>{})};
+function phone(from,me2,intro){if(!clips&&(!syn||!window.SpeechSynthesisUtterance)){set('idle');note('No voice is available right now. The full text is below.');return}
+ eng='p';const a=now.a,key=now.key;let any=false;
+ const say=n=>{if(me2!==run)return;if(only)while(n<a.length&&wasP(key,n))n++;if(n>=a.length)return done();if(any&&atBreak&&atBreak())return;any=true;warm(a[n+1]);
+  utter(a[n],{start:()=>{if(me2===run){if(mode!=='pause')set('play');hl(n)}},end:()=>{if(me2!==run)return;playedP(key,n,a);say(n+1)},error:()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}}})};
+ const list=[].concat(intro||[]),lead=i=>{if(me2!==run)return;if(i>=list.length)return say(from);utter(list[i],{start:()=>{if(me2===run&&mode!=='pause')set('play')},end:()=>lead(i+1),error:()=>lead(i+1)})};
+ if(syn)syn.cancel();warm(a[from]);lead(0)}
 async function start(from=0,intro='',fresh=false){halt();only=fresh;const r=run;set('wait');note('');
- if(tts===undefined){if(syn&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
+ unlock();if(tts===undefined){if(!clips&&syn&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
   await Promise.race([ready,new Promise(q=>setTimeout(q,5000))]);if(r!==run)return}
  if(!tts)return phone(from,r,intro);
  eng='c';let at=from;const key=now.key,all=now.a,off=all.map((text,i)=>({text,id:String(i)})).filter((l,i)=>i>=from&&!(only&&wasP(key,i)));if(!off.length)return done();last=null;
@@ -773,11 +794,11 @@ async function start(from=0,intro='',fresh=false){halt();only=fresh;const r=run;
   else if(c==='rate_limited'){eng=null;set('idle');note('The voice needs a short break. Try again in a minute, or read the text.')}
   else phone(from,r)}}
 $('play').onclick=()=>{if(mode==='wait'){halt();return}
- if(mode==='play'){if(eng==='c')tts.pause();else syn.pause();set('pause')}
- else if(mode==='pause'){if(eng==='c')tts.resume();else syn.resume();set('play')}
+ if(mode==='play'){if(eng==='c')tts.pause();else if(audOn)aud.pause();else syn?.pause();set('pause')}
+ else if(mode==='pause'){if(eng==='c')tts.resume();else if(audOn)aud.play().catch(()=>{});else syn?.resume();set('play')}
  else start()};
 const sp=()=>$('speed').textContent=`Speed ${rate}×`;sp();
-$('speed').onclick=()=>{const r=[1,1.2,1.4,.8];rate=r[(r.indexOf(rate)+1)%4];put('pg-rate',rate);sp();if(eng==='c')try{tts.setRate(rate)}catch{}};
+$('speed').onclick=()=>{const r=[1,1.2,1.4,.8];rate=r[(r.indexOf(rate)+1)%4];put('pg-rate',rate);sp();aud.playbackRate=rate;if(eng==='c')try{tts.setRate(rate)}catch{}};
 set('idle');open(0);center(S[4].px,S[4].py+40,.5);
 
 /* talk that isn't tied to one stop: streets [name, line on the map, paragraphs] and things to spot anywhere [name, paragraphs] */
@@ -1806,14 +1827,13 @@ $('rand').onclick=()=>{const t=filler();if(!t)return note('You’ve heard every 
 let top_=false;try{top_=window.top===window}catch{}
 if(top_&&!window.claude&&'geolocation'in navigator){
  const check=async()=>{try{const v=+(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text());if(v>VERSION){$('upd').textContent=`Version ${v} is ready. Tap to update`;$('upd').hidden=false;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}};
- check();setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ check();setInterval(check,60000);setInterval(loadClips,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  const BIG={5:55,14:35,17:38,18:42,22:75,23:75,24:35,25:40,26:45};let watch=null,lock=null;
  const btn=$('here');btn.textContent='Follow me';
 const nm=h=>h.n.split(',')[0];
  const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,a:s.a,go:()=>open(i)})),...HS.map(h=>({n:nm(h),px:h.px,py:h.py,key:h.ad,near:!h.exact,rad:h.exact?18:32,a:h.a,go:()=>openBlock(h.k,h)}))];
  const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
- let auto=null,quiet=0,stuck=0,lastBlock='';
- const the=n=>/^(Porta|Via|Vicolo|Schola)/.test(n)?n:'the '+n;
+ let auto=null,stuck=0;
  const best=()=>spots.filter(p=>!fin(p.key,p.a)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>(a.p.near-b.p.near)||a.d/a.p.rad-b.d/b.p.rad)[0];
  const onSt=()=>{const seg=([ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((me[0]-ax)*dx+(me[1]-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(me[0]-ax-t*dx,me[1]-ay-t*dy)*MPP};
   return ST.filter(t=>!fin(t.key,t.a)).map(t=>({t,d:Math.min(...t.l.slice(1).map((p,i)=>seg(t.l[i],p)))})).filter(o=>o.d<7+Math.min(acc,16)/2).sort((a,b)=>a.d-b.d)[0]?.t};
@@ -1821,10 +1841,10 @@ const nm=h=>h.n.split(',')[0];
  /* pick what to say next: a place, then the street, then something to spot anywhere */
  function yap(fill=true){if(mode!=='idle'||!$('list').hidden||!me)return false;
   let go,intro='';const c=acc<=60&&best(),t=!c&&acc<=40&&onSt();
-  if(c){const{p,d}=c;auto={p,key:p.key};intro=part[p.key]?.length?`Back to ${the(p.n)}.`:p.near?`On the block near you, at ${p.key.split('.').join(' ')}: ${the(p.n)}.`:d<12?`You’re at ${the(p.n)}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: ${the(p.n)}.`;go=p.go}
-  else if(t){auto={key:t.key};if(part[t.key]?.length)intro=`Back on ${t.n}.`;go=()=>openTalk(t,'The street you’re on')}
+  if(c){const{p,d}=c;auto={p,key:p.key};intro=part[p.key]?.length?IN.back(p.n):p.near?IN.block(p.n):d<12?IN.at(p.n):[IN.near(p.n),IN.dir(dirn(p))];go=p.go}
+  else if(t){auto={key:t.key};if(part[t.key]?.length)intro=IN.again(t);go=()=>openTalk(t,'The street you’re on')}
   else if(fill){const f=filler();if(!f){if(!$('note').textContent)note('You’ve heard everything general. I’ll speak up again when you reach somewhere new.');return false}const k=K.map(k=>({k,d:dist(k)})).sort((a,b)=>a.d-b.d)[0];auto={key:f.key};
-   if(k.d<35&&acc<=30&&k.k.id!==lastBlock){lastBlock=k.k.id;intro=`You’re somewhere around Regio ${k.k.g}, block ${k.k.n}. ${f.n}.`}else intro=part[f.key]?.length?`Back to ${f.n}.`:f.part?`The story so far, part ${f.part}. ${f.n}.`:f.n+'.';go=()=>openTalk(f,label(f)+(k.d<60?`. You’re around ${k.k.id}`:''))}
+   intro=part[f.key]?.length?IN.again(f):f.part?IN.part(f):IN.title(f);go=()=>openTalk(f,label(f)+(k.d<60?`. You’re around ${k.k.id}`:''))}
   else return false;
   go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro,true);return true}
  /* between paragraphs: move on if you've walked away, or if a real place has come up during general talk */
@@ -1832,14 +1852,14 @@ const nm=h=>h.n.split(',')[0];
  function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
  btn.onclick=()=>{if(following)return stop('Stopped following you.');
   $('list').hidden=true;$('all').textContent='All stops';following=true;btn.textContent='Following';btn.setAttribute('aria-pressed',true);note('Finding you. Keep the screen on and I’ll talk about whatever you walk past.');awake();
-  if(syn){const u=new SpeechSynthesisUtterance('Following you.');u.lang='en-GB';syn.speak(u)}
+  if(syn){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}unlock();
   let first=true;watch=navigator.geolocation.watchPosition(g=>{const x=(g.coords.longitude-14.47892)*186413.5+470,y=(40.752673-g.coords.latitude)*246060+430;acc=g.coords.accuracy;
    if(x<-400||y<-400||x>W+400||y>HH+400)return stop('You look to be outside the ruins, so I’ve stopped following.');
    me=[x,y];atStop=null;put('pg-me',me);put('pg-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap(false)},
    e=>e.code===1?stop('Location is blocked for this page. Allow it in your browser’s site settings, then tap Follow me again.'):note('Weak GPS signal. Still trying.'),{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
  $('skip').onclick=()=>{if(auto)finish(auto.key);else if(now)finish(now.key);halt();marks();doneAt=0;setTimeout(()=>yap(),250)};
  setInterval(()=>{if(!following||!me)return;
-  if(mode==='play'&&eng==='p'&&syn&&!syn.speaking&&!syn.pending){if(++stuck>3){stuck=0;halt()}}else stuck=0;
+  if(mode==='play'&&eng==='p'&&(audOn?aud.ended||aud.paused:!(syn&&(syn.speaking||syn.pending)))){if(++stuck>3){stuck=0;halt()}}else stuck=0;
   if(mode==='idle')yap(Date.now()-doneAt>3500)},1500);
  document.addEventListener('visibilitychange',()=>{if(following&&!document.hidden)awake()});
 }
