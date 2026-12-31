@@ -18,7 +18,8 @@ button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;border:0;bac
 <style>
 #app{height:100%;display:flex;flex-direction:column}
 header{background:var(--red);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px}
-header h1{font-size:23px;flex:1}
+header h1{font-size:23px;flex:1;white-space:nowrap}#ver{font:600 13px/1 Figtree,sans-serif}
+#upd{flex:none;background:#f3c96b;color:var(--ink);width:100%;padding:10px 16px}
 header button{background:#ffffff26;border-radius:22px;padding:0 15px;color:#fff}
 header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #find{width:44px;padding:0;display:grid;place-items:center}#find svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
@@ -69,19 +70,21 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 @media(min-width:900px){#wrap{flex-direction:row}#map{order:2}#sheet{width:400px;max-height:none}}
 </style>
 <div id="app">
-<header><h1>Pompeii</h1><button id="find" aria-label="Search by name or street sign"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button><button id="here" aria-pressed="false">I’m here</button><button id="all">All stops</button></header>
+<header><h1>Pompeii <small id="ver"></small></h1><button id="find" aria-label="Search by name or street sign"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button><button id="here" aria-pressed="false">I’m here</button><button id="all">All stops</button></header>
+<button id="upd" hidden></button>
 <div id="wrap">
 <div id="map" aria-label="Map of Pompeii"><img id="img" src="map.webp" alt="Street map of the ruins of Pompeii"><div id="blocks"></div><div id="pins"></div><div id="acc" hidden></div><div id="me" hidden></div>
 <div id="hint" hidden>Tap the map where you’re standing</div>
 <div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rot" aria-label="Rotate map">↻</button><button id="north" aria-label="Turn north up"><svg viewBox="0 0 24 24"><path d="M12 2l5 10h-10z" fill="#a5211b"/><path d="M12 22l5-10h-10z" fill="#b9aca8"/></svg></button></div>
 <div id="att">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div></div>
 <section id="sheet"><div id="top"><div><h2 id="name"></h2><p id="stat"></p></div><button id="play" aria-label="Play"></button></div>
-<div id="acts"><button id="skip" hidden>Skip this</button><button id="next">Next stop</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps, live GPS</a><a id="plan" href="#" target="_blank" rel="noopener" hidden>Door numbers and photos</a><button id="fold">Hide text</button></div>
+<div id="acts"><button id="skip" hidden>Skip this</button><button id="next">Next stop</button><button id="rand">Random yap</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps, live GPS</a><a id="plan" href="#" target="_blank" rel="noopener" hidden>Door numbers and photos</a><button id="fold">Hide text</button></div>
 <p id="note" role="status" hidden></p><div id="text"></div></section>
 <div id="list" hidden></div>
 </div></div>
 <script>
 {
+const VERSION=4;document.getElementById('ver').textContent='v'+VERSION;
 const H='Open 9:15 to 16:20, last entry 16:00', P='Open air, until 17:00', O='View from outside only';
 // n name, t tile (col,row), x,y in tile picture, s hours, a paragraphs, l look for
 const S=[
@@ -739,7 +742,7 @@ let folded=false;$('fold').onclick=()=>{folded=!folded;$('text').hidden=folded;$
 $('dir').target='_blank';$('dir').rel='noopener';
 
 /* voice: Claude voice when offered, otherwise the phone's own */
-let tts,mode='idle',eng=null,run=0;const syn=window.speechSynthesis;
+let atBreak=null,doneAt=0,tts,mode='idle',eng=null,run=0;const syn=window.speechSynthesis;
 const ready=(async()=>{try{tts=await window.claude?.use?.('tts')??null}catch{tts=null}
  if(tts){tts.onLine?.(({line,id})=>{if(eng==='c'){if(mode==='wait')set('play');hl(id!=null?+id:line)}});tts.onState?.(({state})=>{if(eng!=='c')return;if(state==='speaking'&&mode!=='idle')set('play');if(state==='paused')set('pause')})}})();
 const I={play:'<path d="M6 3l16 10L6 23z"/>',pause:'<path d="M5 3h6v20H5zM15 3h6v20h-6z"/>',wait:'<circle cx="5" cy="13" r="3"/><circle cx="13" cy="13" r="3"/><circle cx="21" cy="13" r="3"/>'};
@@ -747,9 +750,9 @@ function set(m){mode=m;const k=m==='play'?'pause':m==='wait'?'wait':'play';$('pl
 function note(t){$('note').hidden=!t;$('note').textContent=t}
 function hl(n){[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
 function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();eng=null;hl(-1);set('idle')}
-function done(){heard.add(now.key);put('pg-heard',[...heard]);eng=null;hl(-1);set('idle');marks()}
+function done(){heard.add(now.key);put('pg-heard',[...heard]);eng=null;hl(-1);set('idle');marks();doneAt=Date.now()}
 function phone(from,me2,intro){if(!syn||!window.SpeechSynthesisUtterance){set('idle');note('No voice is available right now. The full text is below.');return}
- eng='p';const a=now.a;const say=n=>{if(me2!==run)return;if(n>=a.length)return done();const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
+ eng='p';const a=now.a;const say=n=>{if(me2!==run)return;if(n>=a.length)return done();if(n>from&&atBreak&&atBreak())return;const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
   u.onstart=()=>{if(me2===run){set('play');hl(n)}};u.onend=()=>say(n+1);u.onerror=()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}};window.__u=u;syn.speak(u)};syn.cancel();if(intro){const u=new SpeechSynthesisUtterance(intro);u.lang='en-GB';u.rate=rate;u.onstart=()=>{if(me2===run)set('play')};u.onend=()=>say(from);u.onerror=()=>say(from);window.__u=u;syn.speak(u)}else say(from)}
 async function start(from=0,intro=''){halt();const r=run;set('wait');note('');
  if(tts===undefined){if(syn&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
@@ -768,26 +771,477 @@ const sp=()=>$('speed').textContent=`Speed ${rate}×`;sp();
 $('speed').onclick=()=>{const r=[1,1.2,1.4,.8];rate=r[(r.indexOf(rate)+1)%4];put('pg-rate',rate);sp();if(eng==='c')try{tts.setRate(rate)}catch{}};
 set('idle');open(0);center(S[4].px,S[4].py+40,.5);
 
+/* talk that isn't tied to one stop: streets [name, line on the map, paragraphs] and things to spot anywhere [name, paragraphs] */
+const ST=[
+[
+"Via dell’Abbondanza",
+"1660,1300 1880,1230 2020,1190 2181,1097 2400,965 2580,870 2725,770 2858,683 3142,522 3357,398",
+[
+"This is Pompeii’s high street, Via dell’Abbondanza. It runs for about nine hundred metres, from the Forum to the Sarno Gate. The name is modern. It comes from a figure carved on a public fountain near the Forum, which early diggers took for the goddess of abundance.",
+"Picture both sides packed with awnings, counters and painted signs, and balconies leaning out above you. The eastern half was dug from about 1910 by Vittorio Spinazzola, who tried something new. He worked along the street from the top down, to save the upper floors and the painted fronts. That is why this end still has traces of shop signs and slogans."
+]
+],
+[
+"Via Stabiana",
+"2525,1495 2300,1235 2181,1097 2000,890 1900,770 1810,650",
+[
+"You’re on Via Stabiana, one of the oldest routes in town. It follows a natural dip in the lava, and it drops steeply from the Vesuvius Gate in the north to the Stabian Gate in the south. Rainwater used it as a river.",
+"This was the way in for traffic from the harbour side and from the town of Stabiae, so it was heavy with carts. Look for deep ruts, and for how high the pavement is. That height tells you how much water, and worse, came down here."
+]
+],
+[
+"Via del Vesuvio",
+"1810,650 1690,530 1600,430 1500,310 1440,255",
+[
+"This is Via del Vesuvio, climbing to the highest point in the town. At the top, by the gate, is the Castellum Aquae, the water tower where the aqueduct arrived. From there, the water was split into three channels.",
+"The usual explanation is that one fed the public fountains, one the baths and one the private houses. In a drought, private customers were cut off first. Whether it worked quite so neatly is debated, but it’s a rather civilised idea."
+]
+],
+[
+"Via della Fortuna",
+"1480,900 1620,815 1700,765 1820,660",
+[
+"This is Via della Fortuna, named after the little temple of Fortuna Augusta at its corner. It was one of the smartest addresses in Pompeii, with the enormous House of the Faun taking up a whole block of it.",
+"Watch the doorways here. A grand house often has a small shop on either side of the entrance, with no connection inside. The owner rented them out. Aristocrats liked to say that trade was vulgar, and then they collected the rent."
+]
+],
+[
+"Via di Nola",
+"1820,660 1930,600 2069,538 2224,445 2452,305 2669,171",
+[
+"You’re on Via di Nola, heading to or from the Nola Gate and the farmland beyond. Farther out, much of the land on either side is still unexcavated. About a third of Pompeii is still buried.",
+"That is on purpose. Digging is destruction, and exposed buildings need care forever. So archaeologists leave ground alone for people with better tools. Somewhere under that grass there are frescoes nobody has seen for nearly two thousand years."
+]
+],
+[
+"Via di Mercurio",
+"1230,445 1350,690 1370,745 1460,905",
+[
+"This is Via di Mercurio, the widest street in the northern part of town, leading from the Forum area up to a tower in the wall. There is no gate at the end, so it had little through traffic. That made it quiet, and quiet is what rich people paid for.",
+"The arch near the bottom once carried a bronze statue on horseback. It also hid a water tank. Never waste a good monument."
+]
+],
+[
+"Via Consolare",
+"870,630 1000,710 1110,810 1180,900 1230,960",
+[
+"You’re on Via Consolare, the road to the Herculaneum Gate, and on towards Naples. It bends, and in a town full of straight lines, that’s a clue. It is probably older than the grid around it.",
+"Travellers came in tired, hungry and with money. Look at how many bars, stables, inns and bakeries there are near the gate. It’s a motorway service station with better paintings."
+]
+],
+[
+"Via Marina",
+"1240,1455 1330,1420 1560,1340",
+[
+"This is Via Marina, the short and steep climb from the sea gate up to the Forum. It was the first impression of the town for anybody coming from the coast.",
+"Notice what you pass: Venus on one side, Apollo on the other, then the law courts and the main square. In about two minutes, a stranger was shown the gods, the law and the money."
+]
+],
+[
+"Via di Nocera",
+"2858,683 2990,870 3090,1050 3190,1230",
+[
+"You’re on Via di Nocera, which leads to the Nocera Gate. This part of town was greener and looser than the centre. Behind many of these walls were vineyards, vegetable plots, open-air dining rooms and small inns.",
+"It made sense. The Amphitheatre is close, and on show days, twenty thousand hungry people came by. Beyond the gate is a road lined with tombs, some with election slogans painted on them. Even the dead couldn’t get away from politics."
+]
+],
+[
+"Via di Castricio",
+"2580,1080 2700,1010 2860,920 3000,830 3200,710",
+[
+"This is Via di Castricio, the back street that runs parallel to Via dell’Abbondanza. On match days it was an alternative way to the Amphitheatre, and there are bars along it.",
+"Back streets are useful to compare. There are fewer painted fronts and more blank walls, side doors and workshops. A town shows its face on the main road, and does its work round the back."
+]
+],
+[
+"Vicolo del Lupanare",
+"1890,940 1950,1000 2000,1100 2030,1180",
+[
+"You’re in the lane of the Lupanar. It’s narrow, crooked and older than the straight streets around it. This part is thought to be the original core of the town, sometimes called the Altstadt, the old city.",
+"It had inns, bars, the brothel and a side door to the baths. You may have heard that phalluses carved into the paving point the way to the brothel. It’s a great story. Most archaeologists think that they were good luck charms against the evil eye."
+]
+],
+[
+"Via dei Teatri",
+"2030,1190 2075,1330 2080,1420",
+[
+"This short street leads to the theatre district, and the tall columns nearby were the entrance to the Triangular Forum. People came this way dressed up for a show.",
+"Theatre in Pompeii was a day out, usually part of a religious festival, often paid for by a politician. Free entry, music, crowds, snacks and gossip. The play was only one of the reasons to come."
+]
+],
+[
+"Via del Tempio d’Iside",
+"2080,1330 2200,1270 2280,1210",
+[
+"You’re on the street of the Temple of Isis. In a few metres you have a Greek-style theatre, an Egyptian temple, a small temple of a healing god, and an exercise court from before the Romans.",
+"It’s a good place to remember that Pompeii was Oscan, Greek, Etruscan, Samnite and then Roman. People here didn’t replace one culture with the next so much as pile them up."
+]
+],
+[
+"Via degli Augustali",
+"1500,1010 1700,955 1890,925 2000,870",
+[
+"This is Via degli Augustali, which runs behind the food market. It was a street of small businesses: bakeries, workshops, shoe repairs, bars.",
+"If you see a doorway with a counter in a corner and a room at the back, that is a whole family’s life. They worked at the front, slept at the back or on a wooden loft above, and used the street as their living room."
+]
+]
+].map(([n,l,a])=>({n,a,key:'s:'+n,l:l.split(' ').map(p=>p.split(',').map(Number))}));
+const FI=[
+[
+"Stepping stones",
+[
+"See any big blocks standing in the road? Those are stepping stones. They let you cross without touching the street, which carried rainwater, fountain overflow, animal dung and whatever people threw out.",
+"The gaps between them match the wheels of a cart. Drivers must have had to line up quite carefully. Mules had an easier time, since they could simply step between them."
+]
+],
+[
+"Cart ruts",
+[
+"Look at the paving for grooves. Those were cut by iron-rimmed wheels over many decades. The stone is hard volcanic lava, so that took a lot of traffic.",
+"A researcher called Eric Poehler studied hundreds of worn kerbs here, and worked out that traffic kept to the right in many places and that some streets ran one way. So yes, Pompeii had a traffic system. It probably also had arguments about it."
+]
+],
+[
+"Shop doorways",
+[
+"Find a wide doorway with a long groove in its stone threshold. That was a shop. Wooden boards were slotted in one after another, and the last one turned as a door.",
+"Narrow doorways with two round holes in the threshold belonged to houses. The holes held the pivots of the double doors. Once you spot this, you can read an entire street without a guidebook."
+]
+],
+[
+"Snack bars",
+[
+"If you see a stone counter with round holes in it, that’s a thermopolium, a food bar. The jars were sunk into the counter. People used to think that they all held hot soup, but many jars are porous and hard to clean, so they more likely held dry food such as nuts, grain or beans.",
+"Hot dishes were cooked at the back. Eating out was for ordinary people. The rich dined at home, and wrote rude things about bars."
+]
+],
+[
+"Street fountains",
+[
+"You’ll pass square stone basins with a carved block at the back. Those are public fountains, and there are around forty. Hardly anybody lived more than about eighty metres from one.",
+"The water ran all day and night. Look at the rim beside the spout for a smooth hollow. For generations, people leaned on it with one hand while they drank."
+]
+],
+[
+"Drink from it",
+[
+"Some of the ancient fountains still work, connected to modern water. If it is marked as drinking water, fill your bottle and enjoy the thought. You are standing where a neighbour stood with a jug, complaining about the queue.",
+"Lead pipes brought the water. People worry about poisoning, but the flow was constant, and the hard water left a crust inside the pipes. Romans probably got more lead from their cooking pots and sweetened wine."
+]
+],
+[
+"The rain pool",
+[
+"If you can see into a house, look for a shallow basin in the floor of the first big room. That’s the impluvium. The roof above it was open, and rain fell in, then drained to a cistern under the floor.",
+"It gave water, light and fresh air. The whole room, the atrium, was where the owner met clients in the morning. They came to ask for favours, and he came to be seen granting them."
+]
+],
+[
+"Reading a Roman house",
+[
+"There is a simple code. Entrance corridor, atrium, reception room, garden, all in a line. The further you got, the more important you were. A tradesman stopped at the front. A friend got to the garden.",
+"So privacy didn’t mean that nobody could see. People on the street could often look straight through. It was about who was allowed to walk in."
+]
+],
+[
+"Bedrooms",
+[
+"The little dark rooms around the atrium are often called bedrooms. Many have no window, just a door and enough space for a bed or two. Romans used them for sleeping, but also for private talks, and for sex, reading and business.",
+"You’ll sometimes see a niche cut low into one wall. It was made so that the end of the bed would fit. The bed was longer than the room."
+]
+],
+[
+"Upper floors",
+[
+"Look up at the walls for a row of square holes. Those held the wooden beams of an upper floor. Most of the second storeys were crushed by the falling stones or stuck out of the ash and were lost.",
+"Stairs that lead to nothing are common here. They often had their own street door, so a separate household lived up there, probably paying rent."
+]
+],
+[
+"Brick and stone",
+[
+"Look at the bare walls. You may see rough stones mixed with rows of brick, or little squares set like a net. That net pattern is called opus reticulatum. Diamonds of tufa were pushed into concrete.",
+"It’s lovely, and nobody was supposed to see it. All of this was hidden under plaster. We are admiring the plumbing."
+]
+],
+[
+"The red line",
+[
+"On some walls there’s a thin red line or a layer of tiles or lead marks. This is how restorers show which part is ancient and which part was rebuilt. Below is original. Above is modern.",
+"Check before you fall in love with a wall. A good deal of what stands above head height was put up in the last hundred and fifty years."
+]
+],
+[
+"Pompeian red",
+[
+"Red walls are what everybody imagines. Some of it was painted red. But researchers have suggested that some of the red was once yellow, because heat turns yellow ochre into red.",
+"So the volcano may have repainted part of the town. If you see a wall with both colours in one patch, you may be looking at the exact moment it changed."
+]
+],
+[
+"How frescoes work",
+[
+"A fresco is painted on wet plaster. As it dries, the colour becomes part of the wall. That’s why it can survive for two thousand years, and also why the painter had to be fast.",
+"Look closely and you may find seams where one day’s plaster met the next. You can sometimes also find string lines or compass holes. It was skilled work, done by teams, against the clock."
+]
+],
+[
+"Four styles",
+[
+"Experts sort wall paintings here into four styles. The first imitates marble. The second opens the wall with painted columns. The third is flat, elegant and thin. The fourth is everything at once.",
+"If you see plain coloured blocks in relief, that’s the first and oldest. If it looks like a stage set designed by somebody who could not stop, it’s probably the fourth."
+]
+],
+[
+"Graffiti",
+[
+"More than eleven thousand pieces of writing have been found on Pompeii’s walls. Shopping lists, greetings, sums, insults, bits of Virgil, and a lot of names. People scratched them indoors as well as outside, and it wasn’t always seen as vandalism.",
+"One says, roughly, I made bread. Another complains that a barmaid called Iris does not care about a weaver called Successus. A rival replied underneath. It is a comment section, in plaster."
+]
+],
+[
+"Election season",
+[
+"The big painted red letters that you’ll sometimes see on a front wall are election posters. Professionals painted them at night, by lantern. The most common formula is three letters, O V F, short for, I ask you to elect him.",
+"Women couldn’t vote, but plenty of them signed endorsements. The town elected its officials every year, so the walls were always in campaign mode."
+]
+],
+[
+"Household gods",
+[
+"Look for a small niche, or a painted scene with two dancing figures and a snake. That’s a lararium, the household shrine. The dancers are the Lares, who protected the home. The family offered food, wine and incense.",
+"You’ll often find it in the kitchen, near the fire, where enslaved people worked. The gods lived with those who did the cooking."
+]
+],
+[
+"Kitchens and toilets",
+[
+"Roman kitchens were tiny. Look for a raised stone bench where charcoal burned, with arched spaces below for fuel. Right next to it, very often, is the toilet. One drain for both.",
+"They knew it smelled. They didn’t know about germs. Food waste, and everything else, went down the same hole into a pit under the pavement. Archaeologists love those pits. You find out what people truly ate."
+]
+],
+[
+"What people ate",
+[
+"Drains tell us that even people above shops ate well: fish, eggs, olives, lentils, figs, nuts, and sometimes sea urchin. One drain in the theatre district held a bone from the leg of a giraffe.",
+"A giraffe. Nobody knows quite how it got there. Perhaps it was leftover from an animal show at the Amphitheatre. Somebody in this town may have had giraffe for dinner."
+]
+],
+[
+"Romans had no",
+[
+"A quick list of things that nobody here had ever seen. Tomatoes, potatoes, chillies, maize, chocolate, coffee. All of them came much later, mostly from the Americas.",
+"So no pizza, although one painting found in 2023 caused a stir, because it shows a flat bread with fruit on it, next to a glass of wine. The park was careful to say that it’s not a pizza. Everyone called it a pizza."
+]
+],
+[
+"Phalluses",
+[
+"You may notice a phallus carved on a wall, over an oven or on a paving stone. It’s not what you think, or not mainly. It was a lucky charm that kept away envy and the evil eye.",
+"Bakers put one above the oven so the bread would rise. Children wore small ones around the neck. When early visitors found them everywhere, they were shocked, and many finds were locked up in a Secret Cabinet in Naples that women weren’t allowed to enter."
+]
+],
+[
+"Enslaved people",
+[
+"Every pretty room here had somebody cleaning it. Perhaps a quarter or a third of the people in a town like this were enslaved, though nobody knows the real number. They cooked, baked, taught, did accounts, and carried water.",
+"You see them least where they worked most: narrow corridors, tiny back rooms, plain walls. In 2021, archaeologists found a small room at a villa outside town, with three beds, a chamber pot and tools. A family may have slept in the storeroom."
+]
+],
+[
+"Freed people",
+[
+"Romans freed enslaved people quite often, and former slaves could become citizens and get rich. They couldn’t hold high office, but their sons could. Many of the names on Pompeii’s businesses are probably those of freedmen.",
+"So when you see a small house with very loud decoration, you may be looking at somebody who started with nothing, not even themselves, and wanted you to know how that had ended."
+]
+],
+[
+"Women in business",
+[
+"Women in Pompeii owned property, lent money, ran bars and paid for public buildings. The wax tablets of a local banker include receipts for women. Two moneylenders, called Faustilla and Dicidia Margaris, turn up in the records.",
+"They couldn’t vote or hold political office. But one could be a public priestess, and that was a very visible job. Some of the biggest tombs on the roads outside were built by women, for women."
+]
+],
+[
+"Money",
+[
+"A few prices. A loaf of bread cost around two asses, a cup of plain wine one, and a good wine four. A tunic cost fifteen sesterces, which is sixty asses. A mule was sold for five hundred and twenty sesterces.",
+"And an enslaved man could cost several times more than the mule. The numbers were recorded side by side, in the same careful handwriting."
+]
+],
+[
+"The first hours",
+[
+"The eruption began around the middle of the day. A column of ash and gas rose about thirty kilometres. The wind blew it straight towards Pompeii. Then it began to rain small white stones, called pumice.",
+"They’re light. You could walk through it with a pillow on your head, and Pliny says that people did. But it kept coming, about fifteen centimetres an hour. By evening, doors no longer opened, and roofs began to go."
+]
+],
+[
+"The end",
+[
+"Early the next morning, the column collapsed. Clouds of hot gas and ash raced down the mountain. The town wall stopped the first ones. Then one came over, and it flowed through the streets where you are walking.",
+"It is estimated that it lasted only minutes. Remains of well over a thousand people have been found so far. Most residents may have left in time. We don’t know how many were caught on the roads outside."
+]
+],
+[
+"Pliny",
+[
+"We know what the eruption looked like because a teenager wrote about it. Pliny the Younger was seventeen, across the bay at Misenum. His uncle, an admiral and writer, sailed towards the disaster to rescue people and died on the beach at Stabiae.",
+"Pliny admits that he turned down the trip because he had homework to do. He really says so. Doing his homework saved his life, and gave volcanologists a name: this type of eruption is called Plinian."
+]
+],
+[
+"The day after",
+[
+"The emperor Titus sent help, and money from victims without heirs was used for the survivors. Many moved to Naples, Cumae, Ostia and other towns. Their names turn up there afterwards.",
+"People also came back and dug. On one wall there is a scratched message that seems to mean, house broken through. And new finds suggest that some people even lived in the ruins for a while, in the upper floors, using the old rooms as cellars."
+]
+],
+[
+"How it was found",
+[
+"In the fifteen nineties, an architect dug a water channel right through the hill and hit walls with inscriptions. He carried on digging. No one realised that it was Pompeii.",
+"Proper digging started in 1748, mostly to find art for the king of Naples. Rooms were emptied and then filled in again. The name was only confirmed in 1763, by an inscription. They had been digging for fifteen years without being sure what town it was."
+]
+],
+[
+"Making a cast",
+[
+"The idea of a plaster cast is simple. A body lay in ash. The ash hardened, and the body decayed. So there was a hole in the shape of a person. You pour in plaster, wait, and dig.",
+"It was done with more than people. There are casts of doors, shutters, furniture, tree roots, a dog and a pig. Keep an eye open for a cast of a wooden door. It’s oddly moving to see the grain of the wood."
+]
+],
+[
+"Gardens",
+[
+"The green bits are often replanted as they once were. Archaeologists poured plaster or cement into the holes left by ancient roots, and compared the shapes with modern plants. They also studied pollen and burnt seeds.",
+"So we know there were vineyards inside the walls, and that people grew olives, nuts, fruit and herbs. In a small way, the park makes wine from vines grown inside the town again."
+]
+],
+[
+"Noise and smell",
+[
+"Try to add what the ruins have lost. Hammering, mules, a school class chanting in a portico, somebody selling sausages. Smoke from hundreds of small fires. Fish sauce, urine from the laundries, fresh bread, incense.",
+"Seneca lived above a bath house in another town, and complained about the grunting of the weightlifters, and the man who sang in the bath. Ruins are quiet. Towns are not."
+]
+],
+[
+"Lamps and darkness",
+[
+"After sunset this place was dark. Really dark. There was no regular street lighting, and an oil lamp gives about as much light as a candle. Shops kept lamps lit, and one stretch of this town had hundreds of them.",
+"So paintings were seen in flickering light. Gold, glass and polished plaster moved. If you do lighting for a stage, you’ll know how much a small, warm, low source does to a red wall."
+]
+],
+[
+"Dogs and cats",
+[
+"You’ll probably meet a dog or a cat today. Strays have lived in the ruins for a long time, and some years ago there was a scheme to vaccinate and adopt them. They got Roman names.",
+"Ancient dogs left traces too. Paw prints have been found on roof tiles, because a dog walked over the wet clay when it was drying in the sun. That was one afternoon, two thousand years ago, and somebody shouting at the dog."
+]
+],
+[
+"Measuring town",
+[
+"If a doorway or room looks slightly off, you’re not imagining it. Hardly anything here is a true right angle. The land slopes, plots were bought and divided, and walls were moved.",
+"The unit was the Oscan foot, about twenty-seven and a half centimetres. The Roman foot was a little over twenty-nine and a half. Archaeologists can tell whether a house was laid out before or after the Romans, just by finding which foot fits."
+]
+],
+[
+"Reused bits",
+[
+"Look for odd pieces in the walls and counters: broken marble in different colours, bits of old inscriptions, pieces of column. Shopkeepers covered their counters with scraps of expensive marble, from builders or from ruined houses.",
+"After the earthquake there was a lot of it lying around. The result looks like a fancy patchwork. It’s recycling, and also showing off on a budget."
+]
+],
+[
+"Street signs",
+[
+"The signs saying Reg and Ins aren’t Roman. An archaeologist named Giuseppe Fiorelli came up with them around 1858, dividing the town into nine regions, with numbered blocks and doors.",
+"So how did the Romans find an address? They gave directions. By the fountain, past the baker, near the temple. One graffito gives directions to a girl in Nuceria: ask for Novellia Primigenia, near the Roman Gate, in the district of Venus. No door number."
+]
+],
+[
+"Bombs",
+[
+"Not all of the damage is from Vesuvius. In August and September 1943, Allied aircraft dropped about a hundred and sixty bombs on the site. They destroyed houses, parts of the museum, and many finds inside.",
+"Some of the bombs did not go off. Specialists are still called in to look for them before new work begins. You are walking in a place that has been destroyed twice."
+]
+],
+[
+"Still digging",
+[
+"This is not a finished site. A large dig in Regio Nine, begun in 2023, has turned up a bakery, a laundry, a black dining room with scenes from the Trojan War, a small blue room and a very large private bath suite.",
+"Something you learned today may be out of date in five years. That’s a good sign."
+]
+],
+[
+"Robbers",
+[
+"Illegal tunnels have been dug around Pompeii for centuries. At one villa just outside the walls, in Civita Giuliana, looters got in first. Police and archaeologists then worked together, and found a ceremonial chariot in a stable, with bronze and tin decorations.",
+"The robbers’ tunnels had passed it by a few centimetres. It was announced in 2021."
+]
+],
+[
+"The curse",
+[
+"Every year, the park receives packages with stones, bits of mosaic and pottery, returned by tourists. Many include a letter. They say that ever since they took it, they have had bad luck: illness, accidents, divorce.",
+"There’s a small collection of these letters. The park’s view is simple. There may not be a curse, but there’s a law. Leave the stones, and just take the yap."
+]
+],
+[
+"Time check",
+[
+"Here is a strange thought. The time from the founding of Pompeii to its destruction was about seven hundred years. For the people in these houses, the oldest temple in town was as distant as the late Middle Ages are for us.",
+"They had antiques. They had fashions that came back. They had old people saying that the town wasn’t what it used to be. And in the end, those people were completely right."
+]
+]
+].map(([n,a])=>({n,a,key:'f:'+n}));
+const told=new Set(get('pg-told',[])),tell=k=>{told.add(k);put('pg-told',[...told])};
+function openTalk(t,sub){halt();cur=-1;block=null;now={a:t.a,key:t.key};kind(false);note('');$('list').hidden=true;$('all').textContent='All stops';$('name').textContent=t.n;$('stat').textContent=sub;
+ const at=me||[S[4].px,S[4].py];nextI=S.map((s,i)=>i).sort((p,q)=>Math.hypot(S[p].px-at[0],S[p].py-at[1])-Math.hypot(S[q].px-at[0],S[q].py-at[1])).find(i=>!heard.has(i))??0;
+ $('dir').href=gmap(at[0],at[1]);$('text').innerHTML=paras(t.a);$('text').scrollTop=0;marks()}
+function filler(){let f=FI.filter(t=>!told.has(t.key));if(!f.length){FI.forEach(t=>told.delete(t.key));f=FI}const t=f[Math.floor(Math.random()*f.length)];tell(t.key);return t}
+$('rand').onclick=()=>{openTalk(filler(),'Random yap, true almost anywhere in town');start(0)};
+
 /* walking mode: live GPS. Only works where the page is allowed to read location (its own web address, not inside another app's frame) */
 let top_=false;try{top_=window.top===window}catch{}
 if(top_&&!window.claude&&'geolocation'in navigator){
+ const check=async()=>{try{const v=+(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text());if(v>VERSION){$('upd').textContent=`Version ${v} is ready. Tap to update`;$('upd').hidden=false;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}};
+ check();setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  const said=new Set(),BIG={5:55,14:35,17:38,18:42,22:75,23:75,24:35,25:40,26:45};let watch=null,lock=null;
  const btn=$('here');btn.textContent='Follow me';
- const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,go:()=>open(i)})),...HS.filter(h=>h.exact).map(h=>({n:h.n.split(',')[0],px:h.px,py:h.py,key:h.ad,rad:18,go:()=>openBlock(h.k,h)}))];
+const nm=h=>h.n.split(',')[0];
+ const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,go:()=>open(i)})),...HS.map(h=>({n:nm(h),px:h.px,py:h.py,key:h.ad,near:!h.exact,rad:h.exact?18:32,go:()=>openBlock(h.k,h)}))];
  const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
- function yap(){if(mode!=='idle'||!$('list').hidden||acc>60)return;
-  const c=spots.filter(p=>!said.has(p.key)&&!heard.has(p.key)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>a.d/a.p.rad-b.d/b.p.rad)[0];if(!c)return;
-  const{p,d}=c;said.add(p.key);const w=d<12?`You’re at the ${p.n}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: the ${p.n}.`;p.go();$('skip').hidden=false;center(me[0],me[1]);start(0,w.replace('the Porta','Porta'))}
- function stop(t){following=false;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
+ let auto=null,quiet=0,stuck=0,lastBlock='';
+ const the=n=>/^(Porta|Via|Vicolo|Schola)/.test(n)?n:'the '+n;
+ const best=()=>spots.filter(p=>!said.has(p.key)&&!heard.has(p.key)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>(a.p.near-b.p.near)||a.d/a.p.rad-b.d/b.p.rad)[0];
+ const onSt=()=>{const seg=([ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((me[0]-ax)*dx+(me[1]-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(me[0]-ax-t*dx,me[1]-ay-t*dy)*MPP};
+  return ST.filter(t=>!told.has(t.key)).map(t=>({t,d:Math.min(...t.l.slice(1).map((p,i)=>seg(t.l[i],p)))})).filter(o=>o.d<7+Math.min(acc,16)/2).sort((a,b)=>a.d-b.d)[0]?.t};
+ const left=()=>auto&&auto.p&&dist(auto.p)>auto.p.rad+30+Math.min(acc,20)/2;
+ /* pick what to say next: a place, then the street, then something to spot anywhere */
+ function yap(fill=true){if(mode!=='idle'||!$('list').hidden||!me)return false;
+  let go,intro='';const c=acc<=60&&best(),t=!c&&acc<=40&&onSt();
+  if(c){const{p,d}=c;said.add(p.key);auto={p,key:p.key};intro=p.near?`On the block near you, at ${p.key.split('.').join(' ')}: ${the(p.n)}.`:d<12?`You’re at ${the(p.n)}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: ${the(p.n)}.`;go=p.go}
+  else if(t){tell(t.key);auto={key:t.key};go=()=>openTalk(t,'The street you’re on')}
+  else if(fill){const f=filler(),k=K.map(k=>({k,d:dist(k)})).sort((a,b)=>a.d-b.d)[0];auto={key:f.key};
+   if(k.d<35&&acc<=30&&k.k.id!==lastBlock){lastBlock=k.k.id;intro=`You’re somewhere around Regio ${k.k.g}, block ${k.k.n}. ${f.n}.`}else intro=f.n+'.';go=()=>openTalk(f,`Around ${k.d<60?k.k.id:'here'}. Something to spot anywhere`)}
+  else return false;
+  go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro);return true}
+ /* between paragraphs: move on if you've walked away, or if a real place has come up during general talk */
+ atBreak=()=>{if(!following||!me||!auto||now?.key!==auto.key)return false;const c=acc<=60&&best();if(auto.p?left():c){halt();return yap()}return false};
+ function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
  btn.onclick=()=>{if(following)return stop('Stopped following you.');
   $('list').hidden=true;$('all').textContent='All stops';following=true;btn.textContent='Following';btn.setAttribute('aria-pressed',true);note('Finding you. Keep the screen on and I’ll talk about whatever you walk past.');awake();
   if(syn){const u=new SpeechSynthesisUtterance('Following you.');u.lang='en-GB';syn.speak(u)}
   let first=true;watch=navigator.geolocation.watchPosition(g=>{const x=(g.coords.longitude-14.47892)*186413.5+470,y=(40.752673-g.coords.latitude)*246060+430;acc=g.coords.accuracy;
    if(x<-400||y<-400||x>W+400||y>HH+400)return stop('You look to be outside the ruins, so I’ve stopped following.');
-   me=[x,y];atStop=null;put('pg-me',me);put('pg-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap()},
+   me=[x,y];atStop=null;put('pg-me',me);put('pg-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap(false)},
    e=>e.code===1?stop('Location is blocked for this page. Allow it in your browser’s site settings, then tap Follow me again.'):note('Weak GPS signal. Still trying.'),{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
- $('skip').onclick=()=>{halt();$('skip').hidden=true;note('Skipped.');setTimeout(yap,300)};
- setInterval(()=>{if(following&&me)yap()},4000);
+ $('skip').onclick=()=>{halt();doneAt=0;setTimeout(()=>yap(),250)};
+ setInterval(()=>{if(!following||!me)return;
+  if(mode==='play'&&eng==='p'&&syn&&!syn.speaking&&!syn.pending){if(++stuck>3){stuck=0;halt()}}else stuck=0;
+  if(mode==='idle')yap(Date.now()-doneAt>3500)},1500);
  document.addEventListener('visibilitychange',()=>{if(following&&!document.hidden)awake()});
 }
 }
