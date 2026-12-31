@@ -24,7 +24,7 @@ header button{background:#ffffff26;border-radius:22px;padding:0 15px;color:#fff}
 header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #find{width:44px;padding:0;display:grid;place-items:center}#find svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
 #q{display:block;width:calc(100% - 32px);margin:0 16px 12px;font:17px/1.3 Figtree,system-ui,sans-serif;padding:10px 16px;border:1px solid var(--line);border-radius:22px;min-height:44px;color:var(--ink);background:#fff}
-#res .none{margin:0;padding:12px 16px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+#res .none,#prog{margin:0!important;padding:12px 16px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
 .pin.ping i{animation:ping 1s ease-out 4}@keyframes ping{0%{box-shadow:0 0 0 0 #a5211bcc}100%{box-shadow:0 0 0 24px #a5211b00}}
 #map{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #map img{position:absolute;left:0;top:0;width:3720px;height:1684px;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
@@ -32,7 +32,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 .pin i{font:700 15px/1 Figtree,sans-serif;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;border:2px solid #fff;box-shadow:0 2px 5px #0006}
 .pin.heard i{background:#fff;color:var(--red);border-color:var(--red)}
 .pin.at i{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--blue),0 2px 5px #0006}
-#res .alt{display:block;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--line);color:var(--blue);font-size:15px}
+#list .alt{display:block;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--line);color:var(--blue);font-size:15px}
 .row b.ad{width:auto;min-width:52px;padding:0 8px;border-radius:7px;background:#f3c96b;color:var(--ink);box-shadow:none}
 .ins{position:absolute;left:0;top:0;width:60px;height:44px;margin:-22px -30px;padding:0;display:grid;place-items:center}
 .ins i{font:700 13px/1 Figtree,sans-serif;background:#fff8e6;border:1px solid #b98d2c;color:#4d3705;padding:4px 6px;border-radius:5px}
@@ -84,7 +84,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 </div></div>
 <script>
 {
-const VERSION=4;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=5;document.getElementById('ver').textContent='v'+VERSION;
 const H='Open 9:15 to 16:20, last entry 16:00', P='Open air, until 17:00', O='View from outside only';
 // n name, t tile (col,row), x,y in tile picture, s hours, a paragraphs, l look for
 const S=[
@@ -639,7 +639,15 @@ IX.14.4|House of Obellius Firmus|2367,434|Casa di Obellio Firmo`.split('\n').map
 const ll=(x,y)=>[(40.752673-(y-430)/246060).toFixed(6),(14.47892+(x+120-590)/186413.5).toFixed(6)];
 const gmap=(x,y)=>`https://www.google.com/maps/dir/?api=1&destination=${ll(x,y).join()}&travelmode=walking`;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let heard=new Set(get('pg-heard',[])),me=get('pg-me',null),atStop=get('pg-at',null),rate=get('pg-rate',1),cur=0,now=null,placing=false;
+let heard=new Set(get('pg-heard',[])),me=get('pg-me',null),atStop=get('pg-at',null),rate=get('pg-rate',1),part=get('pg-part',{}),cur=0,now=null,placing=false;
+
+/* what has been played: whole items in `heard`, single paragraphs in `part` */
+for(const k of get('pg-told',[]))heard.add(k);
+const saveP=()=>{put('pg-heard',[...heard]);put('pg-part',part)};
+const wasP=(key,n)=>heard.has(key)||(part[key]||[]).includes(n);
+const fin=(key,a)=>heard.has(key)||a.every((_,n)=>wasP(key,n));
+function playedP(key,n,a){if(heard.has(key))return;const l=part[key]=part[key]||[];if(!l.includes(n))l.push(n);if(l.length>=a.length){heard.add(key);delete part[key]}saveP()}
+const finish=key=>{heard.add(key);delete part[key];saveP()};
 
 /* map */
 const map=$('map'),W=3720,HH=1684;let z=.62,tx=0,ty=0,rot=0;
@@ -709,13 +717,14 @@ function res(v){const A=address(v);
  $('res').innerHTML=(ss||o.length?ss+o.map(i=>rowH(i,false,true)).join(''):'<p class="none">Nothing matches that. Try the numbers on the sign, like VII 2, or one word, like Fauno or Iside.</p>')+alt}
 function find(){setPlacing(false);$('list').innerHTML='<h2>Find a place</h2><p>Type what’s on a street sign, like Reg VII Ins II, or a name in English or Italian. Tap it to show it on the map and mark it as where you are.</p><input id="q" type="search" placeholder="Reg VII Ins II, or Casa del Fauno" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="search" aria-label="Street sign or place name"><div id="res"></div>';
  $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map';const q=$('q');q.oninput=()=>res(q.value);q.onkeydown=e=>{if(e.key==='Enter'){const r=$('res').querySelector('.row');if(r)r.click()}};res('');q.focus()}
+const progress=()=>{const all=[...S.map((s,i)=>[i,s.a]),...HS.map(h=>[h.ad,h.a]),...ST.map(t=>[t.key,t.a]),...HI.map(t=>[t.key,t.a]),...FI.map(t=>[t.key,t.a])],n=all.filter(([k,a])=>fin(k,a)).length;return`<p class="none" id="prog">Heard ${n} of ${all.length}: stops, houses, streets, history and random topics. Nothing you’ve heard plays again by itself.</p><button class="alt" id="reset">Start over and forget what I’ve heard</button>`};
 $('find').onclick=find;
 function list(near){const o=S.map((s,i)=>i);if(near&&me)o.sort((a,b)=>dist(S[a])-dist(S[b]));
  $('list').innerHTML=(near?'<h2>Nearest to you</h2><p>Straight-line distances from where you marked yourself. Streets take a little longer.</p>':'<h2>All 26 stops</h2><p>In walking order from Porta Marina. Hollow numbers are ones you’ve heard. Houses stop letting people in at 16:00.</p>')
- +o.map(i=>rowH(i,near)).join('');
+ +o.map(i=>rowH(i,near)).join('')+progress();
  $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map'}
 $('all').onclick=()=>{setPlacing(false);if($('list').hidden)list(false);else{$('list').hidden=true;$('all').textContent='All stops'}};
-$('list').onclick=e=>{if(e.target.closest('.alt')){$('list').hidden=true;$('all').textContent='All stops';setPlacing(true);return}const r=e.target.closest('.row');if(r&&(r.dataset.b||r.dataset.h)){goBlock(r,!!$('q'));return}if(r){const f=!!$('q');open(+r.dataset.i);if(f){me=[S[cur].px,S[cur].py];atStop=cur;put('pg-me',me);put('pg-at',cur);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}center(S[cur].px,S[cur].py,Math.max(z,f?.9:.6));if(f){const p=pins[cur];p.classList.remove('ping');void p.offsetWidth;p.classList.add('ping')}}};
+$('list').onclick=e=>{const rs=e.target.closest('#reset');if(rs){if(!rs.dataset.ok){rs.dataset.ok=1;rs.textContent='Tap again to confirm';return}heard.clear();for(const k in part)delete part[k];put('pg-told',[]);saveP();marks();list(false);return}if(e.target.closest('.alt')){$('list').hidden=true;$('all').textContent='All stops';setPlacing(true);return}const r=e.target.closest('.row');if(r&&(r.dataset.b||r.dataset.h)){goBlock(r,!!$('q'));return}if(r){const f=!!$('q');open(+r.dataset.i);if(f){me=[S[cur].px,S[cur].py];atStop=cur;put('pg-me',me);put('pg-at',cur);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}center(S[cur].px,S[cur].py,Math.max(z,f?.9:.6));if(f){const p=pins[cur];p.classList.remove('ping');void p.offsetWidth;p.classList.add('ping')}}};
 
 /* stop */
 function marks(){pins.forEach((p,i)=>{p.classList.toggle('on',i===cur);p.classList.toggle('heard',heard.has(i));p.classList.toggle('at',i===atStop)});tags.forEach((t,i)=>{t.classList.toggle('on',K[i]===block);t.classList.toggle('at',K[i].id===atStop)});draw()}
@@ -742,23 +751,23 @@ let folded=false;$('fold').onclick=()=>{folded=!folded;$('text').hidden=folded;$
 $('dir').target='_blank';$('dir').rel='noopener';
 
 /* voice: Claude voice when offered, otherwise the phone's own */
-let atBreak=null,doneAt=0,tts,mode='idle',eng=null,run=0;const syn=window.speechSynthesis;
+let last=null,only=false,atBreak=null,doneAt=0,tts,mode='idle',eng=null,run=0;const syn=window.speechSynthesis;
 const ready=(async()=>{try{tts=await window.claude?.use?.('tts')??null}catch{tts=null}
- if(tts){tts.onLine?.(({line,id})=>{if(eng==='c'){if(mode==='wait')set('play');hl(id!=null?+id:line)}});tts.onState?.(({state})=>{if(eng!=='c')return;if(state==='speaking'&&mode!=='idle')set('play');if(state==='paused')set('pause')})}})();
+ if(tts){tts.onLine?.(({line,id})=>{if(eng==='c'){if(mode==='wait')set('play');const n=id!=null?+id:line;if(last&&last[0]===now?.key)playedP(last[0],last[1],now.a);last=[now.key,n];hl(n)}});tts.onState?.(({state})=>{if(eng!=='c')return;if(state==='speaking'&&mode!=='idle')set('play');if(state==='paused')set('pause')})}})();
 const I={play:'<path d="M6 3l16 10L6 23z"/>',pause:'<path d="M5 3h6v20H5zM15 3h6v20h-6z"/>',wait:'<circle cx="5" cy="13" r="3"/><circle cx="13" cy="13" r="3"/><circle cx="21" cy="13" r="3"/>'};
 function set(m){mode=m;const k=m==='play'?'pause':m==='wait'?'wait':'play';$('play').innerHTML=`<svg viewBox="0 0 26 26">${I[k]}</svg>`;$('play').setAttribute('aria-label',{pause:'Pause',play:'Play',wait:'Loading'}[k])}
 function note(t){$('note').hidden=!t;$('note').textContent=t}
 function hl(n){[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
 function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();eng=null;hl(-1);set('idle')}
-function done(){heard.add(now.key);put('pg-heard',[...heard]);eng=null;hl(-1);set('idle');marks();doneAt=Date.now()}
+function done(){finish(now.key);eng=null;hl(-1);set('idle');marks();doneAt=Date.now()}
 function phone(from,me2,intro){if(!syn||!window.SpeechSynthesisUtterance){set('idle');note('No voice is available right now. The full text is below.');return}
- eng='p';const a=now.a;const say=n=>{if(me2!==run)return;if(n>=a.length)return done();if(n>from&&atBreak&&atBreak())return;const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
-  u.onstart=()=>{if(me2===run){set('play');hl(n)}};u.onend=()=>say(n+1);u.onerror=()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}};window.__u=u;syn.speak(u)};syn.cancel();if(intro){const u=new SpeechSynthesisUtterance(intro);u.lang='en-GB';u.rate=rate;u.onstart=()=>{if(me2===run)set('play')};u.onend=()=>say(from);u.onerror=()=>say(from);window.__u=u;syn.speak(u)}else say(from)}
-async function start(from=0,intro=''){halt();const r=run;set('wait');note('');
+ eng='p';const a=now.a;let any=false;const key=now.key,say=n=>{if(me2!==run)return;if(only)while(n<a.length&&wasP(key,n))n++;if(n>=a.length)return done();if(any&&atBreak&&atBreak())return;any=true;const u=new SpeechSynthesisUtterance(a[n]);u.lang='en-GB';u.rate=rate;
+  u.onstart=()=>{if(me2===run){set('play');hl(n)}};u.onend=()=>{if(me2!==run)return;playedP(key,n,a);say(n+1)};u.onerror=()=>{if(me2===run){halt();note('The voice stopped. Tap play to try again, or read the text.')}};window.__u=u;syn.speak(u)};syn.cancel();if(intro){const u=new SpeechSynthesisUtterance(intro);u.lang='en-GB';u.rate=rate;u.onstart=()=>{if(me2===run)set('play')};u.onend=()=>say(from);u.onerror=()=>say(from);window.__u=u;syn.speak(u)}else say(from)}
+async function start(from=0,intro='',fresh=false){halt();only=fresh;const r=run;set('wait');note('');
  if(tts===undefined){if(syn&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
   await Promise.race([ready,new Promise(q=>setTimeout(q,5000))]);if(r!==run)return}
  if(!tts)return phone(from,r,intro);
- eng='c';let at=from;const off=now.a.slice(from).map((text,i)=>({text,id:String(i+from)}));
+ eng='c';let at=from;const key=now.key,all=now.a,off=all.map((text,i)=>({text,id:String(i)})).filter((l,i)=>i>=from&&!(only&&wasP(key,i)));if(!off.length)return done();last=null;
  try{await tts.speak(off,{rate,language:'en'});if(r===run)done()}
  catch(e){if(r!==run)return;const c=e?.code;if(c==='viewer_stopped'||c==='replaced'){eng=null;hl(-1);set('idle')}
   else if(c==='rate_limited'){eng=null;set('idle');note('The voice needs a short break. Try again in a minute, or read the text.')}
@@ -1196,38 +1205,628 @@ const FI=[
 ]
 ]
 ].map(([n,a])=>({n,a,key:'f:'+n}));
-const told=new Set(get('pg-told',[])),tell=k=>{told.add(k);put('pg-told',[...told])};
+const HI=[
+[
+"Before the Romans",
+[
+"Pompeii did not begin as a Roman town. People had settled on this spur of lava by about the seventh or sixth century BC. They were locals who spoke Oscan, a cousin of Latin. The spot was perfect: high, easy to defend, near a river mouth and the sea.",
+"They had powerful neighbours. Greeks held the coast at Cumae and Naples, and Etruscans controlled towns inland. Early Pompeii traded with both, and borrowed gods, pottery and ideas from both. The oldest temples here belong to that world, when Rome was one more town up the coast."
+]
+],
+[
+"The Samnites arrive",
+[
+"In the fifth century BC, Samnites from the mountains moved down into this rich plain. They were tough, they spoke Oscan too, and they took over town after town, including Pompeii.",
+"Later Roman writers liked to paint them as simple highlanders. But much of the grand old Pompeii you see today, such as the big stone houses, the theatre and the first Basilica, was built by their descendants. When you see plain grey stone and serious proportions, think Samnite."
+]
+],
+[
+"Meanwhile, in Rome",
+[
+"Romans said that their city was founded in 753 BC by Romulus, who had been raised by a wolf and who killed his brother over a wall. It’s a strange thing to be proud of. Most nations choose a founder with fewer murders.",
+"After a line of kings, they threw out the last one, traditionally in 509 BC, and swore never to have a king again. They set up a republic, with two consuls who each served for one year and could block each other. It was a system built entirely on not trusting anybody. It lasted for nearly five centuries."
+]
+],
+[
+"Rome comes south",
+[
+"In the late fourth century BC, Rome fought a series of long wars with the Samnites. The low point was the Caudine Forks in 321, when an entire Roman army was trapped in a mountain pass and made to crawl out under a yoke of spears.",
+"Pompeii gets its first mention in this war. In 310 BC, a Roman fleet landed here and the sailors went off to loot the countryside. On the way back, loaded with stolen goods, they were caught by angry farmers and chased to their ships. It’s our first story about Pompeii, and the locals win it. In the end, though, Rome won the war, and Pompeii became an ally."
+]
+],
+[
+"Hannibal next door",
+[
+"In 218 BC, Hannibal crossed the Alps with elephants, and two years later he destroyed a vast Roman army at Cannae. Tens of thousands of men died in an afternoon. Many of Rome’s allies wondered if they had picked the wrong side.",
+"Capua, the biggest city in this region, went over to him. Nearby Nuceria refused, and he burned it. Pompeii seems to have stayed with Rome. Some refugees from Nuceria may have moved here, and part of the town filled up with neat rows of small houses at about that time."
+]
+],
+[
+"The golden age",
+[
+"In the second century BC, Rome conquered the Greek East. Money, art and enslaved people poured into Italy. Merchants from Campania were in the thick of it, and they came home rich.",
+"This was Pompeii’s boom. It got its Basilica, a stone theatre and new baths, and houses such as the House of the Faun, which was as big as some royal palaces. Remember that these people weren’t Roman citizens. They were paying taxes and sending soldiers to a state where they had no vote. That would soon matter."
+]
+],
+[
+"The town that fought Rome",
+[
+"In 91 BC, Rome’s Italian allies had had enough, and they revolted. They wanted citizenship, or independence. They minted coins showing a bull goring a wolf. Pompeii joined them.",
+"In 89 the Roman general Sulla besieged the town. You can still see round dents from his catapult stones in the northern wall. Inside, painted signs in Oscan told defenders where to gather. The town fell. The odd thing is that the rebels lost the war and got what they wanted, because Rome gave citizenship to nearly everybody in Italy."
+]
+],
+[
+"The unwelcome neighbours",
+[
+"Sulla had a long memory. In 80 BC, he settled a few thousand of his retired soldiers in Pompeii, with their families. They got land, and it was taken from the people who had fought him. The town had a grand new name with both his family and Venus in it.",
+"Imagine the next council meeting. Cicero mentions quarrels between old and new residents about voting and a public walkway. Official language switched from Oscan to Latin. The newcomers also built the Amphitheatre. Free entertainment is one way to calm people down."
+]
+],
+[
+"Spartacus on the volcano",
+[
+"In 73 BC, about seventy gladiators escaped from a school in Capua, armed with kitchen knives. Their leader was Spartacus. They camped on Vesuvius, which people thought was a harmless mountain covered in vines.",
+"Roman troops blocked the only path. So the rebels twisted ladders out of wild vines, climbed down the cliff on the other side, and attacked from behind. Their army grew to tens of thousands. It took two years to crush them, and six thousand were crucified along the road from Capua to Rome. In Pompeii there’s a rough old painting of a fighter on horseback, labelled in Oscan with a name that reads Spartaks. We can’t prove that it’s him."
+]
+],
+[
+"The Republic falls apart",
+[
+"In the first century BC, Rome’s politics turned into a contest between generals. Julius Caesar crossed the Rubicon in 49 BC, beat his rivals and had himself named dictator for life. On the fifteenth of March, 44 BC, about sixty senators stabbed him to save the Republic. It killed the Republic instead.",
+"Cicero, who tried to keep it alive with speeches, owned a villa just outside Pompeii and loved it. He joked in a letter that it was easier to join the senate in Rome than the council in Pompeii. A year after Caesar, Cicero was murdered too, and his hands were nailed up in the Forum in Rome."
+]
+],
+[
+"Augustus",
+[
+"The winner was Caesar’s great-nephew, Octavian. In 27 BC he took the name Augustus. He was careful. He never called himself a king. He said that he had restored the Republic, and he kept all the old titles, and all of the power.",
+"You see his effect all over Pompeii. There are temples and statues for him and his family, more marble, an aqueduct, a refurbished theatre with ranked seating, and a huge exercise ground for the young. Nobody ordered every bit of it. Local rich men understood quickly what sort of thing got you noticed."
+]
+],
+[
+"Strange emperors",
+[
+"Augustus was followed by Tiberius, who spent his last decade on Capri, the island you can see from this coast on a clear day. Then came Caligula. He was made honorary mayor of Pompeii, and presumably didn’t attend many meetings.",
+"Next was Claudius, whose young son Drusus died at Pompeii. The story goes that he threw a pear into the air, caught it in his mouth and choked. He had just got engaged. It is a small and silly tragedy, and it happened somewhere in this town."
+]
+],
+[
+"Nero",
+[
+"Nero became emperor at sixteen. At first he left the work to good advisers. Later he had his mother murdered on this same bay, after a plan with a collapsing boat failed because she could swim.",
+"He badly wanted to be a star. His first public performance was in Naples, in a theatre that was shaken by an earthquake. He kept singing. The building fell down after the audience had left. His second wife, Poppaea, seems to have had family ties to Pompeii, and graffiti in the town cheers for both of them."
+]
+],
+[
+"The first warning",
+[
+"In the year 62 or 63, an earthquake wrecked Pompeii. The philosopher Seneca wrote about it. He says that statues split, that people wandered about out of their minds, and that a flock of six hundred sheep died, perhaps from poisonous gas.",
+"Nobody connected it with the mountain. There was no idea of volcanoes as we know them, and Vesuvius had been quiet for centuries. Some families left for good. Others bought up damaged property cheaply. For the next seventeen years, the town was half scaffolding."
+]
+],
+[
+"Four emperors in a year",
+[
+"Nero killed himself in the year 68, saying, according to Suetonius, what an artist dies in me. The next year had four emperors, one after another. The last man standing was Vespasian, a blunt general from an ordinary family.",
+"He needed cash, and he taxed the urine collected from public toilets, which was sold to laundries. His son Titus said that this was disgusting. Vespasian held a coin under his nose and asked if it smelled. He also started the Colosseum. On his deathbed he is said to have joked: oh dear, I think I’m turning into a god."
+]
+],
+[
+"The last months",
+[
+"Vespasian died in June of the year 79. Titus became emperor. A few months later, he had the worst natural disaster in Roman memory on his hands, and then a great fire in Rome and a plague. He ruled for just over two years.",
+"In Pompeii, there were small earthquakes for days before the eruption. Pliny says that nobody was especially alarmed, because in Campania they were normal. Wells and springs may have been acting up. People carried on painting walls and baking bread."
+]
+],
+[
+"Forgotten",
+[
+"After the eruption, the tallest walls may have stuck out of the ash for a while. Then they went too. Farmers planted vines on top. People still called the hill Civita, the city, but forgot why.",
+"Rome carried on without it. The empire was at its largest about forty years later, under Trajan. The western half fell apart in the fifth century, and the eastern half lasted until 1453. All that time, the bread was still in the oven."
+]
+],
+[
+"Treasure hunters",
+[
+"Digging began in 1748 for the Bourbon king of Naples. At first it was close to mining. Convicts dug tunnels, and anything pretty went to the palace. A Swiss engineer named Karl Weber was one of the first to draw careful plans of whole buildings. He was often told off for wasting time.",
+"The German scholar Winckelmann managed to get in, and published furious letters about how badly it was all being done. The leaks embarrassed everybody. They also made Pompeii famous, and helped archaeology to become a science."
+]
+],
+[
+"Becoming Pompeii",
+[
+"When the French ruled Naples, Queen Caroline Murat, Napoleon’s sister, put money and hundreds of workers into the dig. After Italy was unified, Fiorelli took charge. He mapped the town, numbered every door, charged an entry fee and let everyone in.",
+"In the twentieth century, Amedeo Maiuri ran the site for almost forty years, through fascism, war and bombs. Today the work is as much about saving as finding. Drones, lasers and DNA tests do what shovels used to. And now, also, you’re walking around with a phone that talks."
+]
+]
+].map(([n,a],i)=>({n,a,key:'h:'+n,part:i+1}));
+const AN=[
+[
+"New Year, Roman style",
+[
+"As it happens, tomorrow is a Roman festival. The first of January was sacred to Janus, the god of doorways, who had two faces, one looking back and one looking forward. January is named after him.",
+"New consuls took office on that day, and people wished each other well, and gave little gifts of dates, figs, honey and coins, so that the year would be sweet. You were meant to do a little bit of your work, for luck, and to avoid saying anything gloomy."
+]
+],
+[
+"Saturnalia",
+[
+"In late December, Romans celebrated Saturnalia. Shops and schools closed. People gave presents, gambled openly, ate too much and wore a soft cap. For a few days, enslaved people were served at table, or at least allowed to speak freely.",
+"Some loved it. Pliny the Younger did not. He had a soundproofed room at his villa, and he hid there while his household partied. He was a man who would have worn noise-cancelling headphones."
+]
+],
+[
+"The longest year",
+[
+"The Roman calendar used to drift, because priests decided when to add extra days, and they could do political friends a favour. By Caesar’s time, the harvest festival no longer came anywhere near the harvest.",
+"So Caesar fixed it, with help from an astronomer from Alexandria. To catch up, the year 46 BC was given four hundred and forty-five days. Romans called it the last year of confusion. Then came a year of three hundred and sixty-five days, with a leap year every four. We still basically use it."
+]
+],
+[
+"The sacred chickens",
+[
+"Romans checked with the gods before a battle. One method was to offer food to sacred chickens. If they ate greedily, it was a good sign. If they didn’t eat, you stayed at home.",
+"In 249 BC, the admiral Publius Claudius Pulcher was told that the chickens would not eat. He said that perhaps they’d like a drink, and threw them into the sea. He lost ninety-three ships that day. The Romans never let anybody forget it."
+]
+],
+[
+"Caesar and the pirates",
+[
+"When Julius Caesar was about twenty-five, pirates captured him. They asked for a ransom of twenty talents. He was insulted, and told them to ask for fifty.",
+"He then spent weeks bossing them about, reading them his poems and calling them barbarians if they didn’t clap. He also promised, as a joke, that he’d come back and crucify them. The ransom was paid. He hired ships, came back, and crucified them."
+]
+],
+[
+"The fire brigade",
+[
+"Marcus Crassus was one of the richest men in Rome. The city was full of wooden tower blocks, and they often burned. Crassus owned a team of several hundred enslaved builders. When a fire broke out, he would turn up and offer to buy the burning house, and the ones next door, cheaply.",
+"The price dropped as the flames got closer. That way, says Plutarch, he came to own a large part of Rome. He is also the man who defeated Spartacus."
+]
+],
+[
+"Did Nero fiddle",
+[
+"Nero did not fiddle while Rome burned in the year 64. The fiddle hadn’t been invented. He played the lyre. And Tacitus says that he was out of town when the fire began, and came back to organise shelter and food.",
+"But there was a rumour that he sang about the fall of Troy as he watched the flames. Then he built a colossal palace on the burnt land. If you want people to believe that you’re innocent, don’t do that."
+]
+],
+[
+"The horse",
+[
+"You may have heard that Caligula made his horse a consul. He didn’t. Ancient writers say that he planned to, or said he would. The horse, Incitatus, did have a marble stable, an ivory manger and purple blankets.",
+"Many historians think that it was an insult to the senate. In other words: this job is so meaningless that my horse could do it. It’s one of the few political jokes to have lasted for two thousand years, mainly because everyone missed the point."
+]
+],
+[
+"The wine that hurts",
+[
+"Pompeii was a wine town, and jars stamped with its brands have been found as far away as France. One local pun was Vesuvinum, a mix of Vesuvius and the word for wine.",
+"Pliny the Elder had a warning, though. He says that wine from Pompeii gave you a headache that lasted until noon the next day. That’s a real review, from the first century, by a man who later died in the eruption."
+]
+],
+[
+"The fish sauce king",
+[
+"Aulus Umbricius Scaurus made a fortune from fish sauce. In his house, the mosaic floor of the hall showed four of his own bottles, with labels praising the contents. It’s product placement in your own living room.",
+"His labels have been found across Campania and even in southern France. The best sauce cost as much as perfume. It’s also likely that you’d have smelled the factory well before you saw it, which is why such places were usually out of town."
+]
+],
+[
+"Barley men",
+[
+"Gladiators were nicknamed hordearii, the barley men, because of their diet. Studies of gladiator bones from Ephesus, in Turkey, back this up: mostly grain and beans, not much meat.",
+"One theory is that a bit of extra fat protected the nerves and blood vessels, so that a cut would bleed impressively without being deadly. They also seem to have drunk a mix with plant ash after training. It was a kind of sports drink, for people whose sport was being stabbed."
+]
+],
+[
+"Thumbs",
+[
+"Everyone knows the gesture. Thumb up, you live. Thumb down, you die. But the Latin sources only say that the crowd turned the thumb. They don’t say which way.",
+"The version that we all know was fixed by a French painter, Jean-Léon Gérôme, in 1872. Hollywood copied him. For all we know, a thumb up could have meant, finish him off."
+]
+],
+[
+"The sponge on a stick",
+[
+"In Roman public toilets, everyone sat side by side, with no walls between them. You’ve probably heard that they shared a sponge on a stick, rinsed it in a channel, and passed it on.",
+"There is a sponge on a stick in ancient texts. But some scholars suspect that it was used as a toilet brush, not as toilet paper. Let’s all agree to hope so."
+]
+],
+[
+"Names",
+[
+"Roman men had just a handful of first names to choose from: Marcus, Lucius, Gaius, a few more. Some families named sons by number. Quintus means fifth, and Sextus sixth.",
+"Women usually got the family name in its female form. So all of the daughters of a man called Julius were Julia. If you had two, they were Julia the Elder and Julia the Younger. Imagine shouting for one of them in a courtyard."
+]
+],
+[
+"Nicknames",
+[
+"The third part of a Roman name often began as a nickname, and they weren’t kind. Cicero means chickpea, perhaps because of an ancestor’s nose. Crassus means fat, Naso means big nose, and Strabo means squinty.",
+"Caesar may have meant having a fine head of hair. Julius Caesar was going bald and hated it. That’s supposedly why he loved wearing his laurel wreath so much."
+]
+],
+[
+"School",
+[
+"Lessons were often held in the open, under a portico, right next to the street noise. Children wrote with a pointed stick on wax tablets. Discipline was violent. A painting from Pompeii shows a boy held over another’s shoulders and beaten.",
+"On the walls you find the results. The alphabet scratched at child height, practice lines of Virgil, and drawings of gladiators with enormous helmets. The very same doodles you’d find on a school desk now."
+]
+],
+[
+"Dinner",
+[
+"At a smart dinner, nine people lay on three couches around a table, leaning on the left elbow and eating with the right hand. No forks. Bones and shells went on the floor.",
+"One dining room in Pompeii has house rules painted on the wall. Wash your feet. Keep your eyes off other men’s wives. Don’t argue, and if you must, go home. Two thousand years later, that’s still a good set of rules."
+]
+],
+[
+"The skeleton at the feast",
+[
+"Romans liked a reminder of death at a party. A mosaic table top from Pompeii shows a skull hanging from a level, above a butterfly and a wheel. Rich or poor, everyone comes out equal.",
+"Near here, at Boscoreale, a hoard of silver included two cups decorated with skeletons. They are labelled as famous philosophers and poets. One of them, Epicurus, is reaching for a cake. The message says, roughly, that pleasure is the goal of life. The person who hid that silver never came back for it."
+]
+],
+[
+"Plato in Pompeii",
+[
+"A mosaic found at a villa just outside the walls shows seven men beneath a tree, deep in discussion. It’s often taken to be Plato’s Academy, with Plato pointing at a globe. It’s in Naples now.",
+"Philosophy was fashionable in this area. In Herculaneum there was a villa with a library of Epicurean texts. It was said that philosophy should free you from the fear of death. The people around this bay had more reason to need it than they knew."
+]
+],
+[
+"The burnt library",
+[
+"At Herculaneum, the eruption turned hundreds of papyrus scrolls into lumps of charcoal. If you try to unroll one, it falls apart. For more than two centuries, people tried, and mostly destroyed them.",
+"Then a team scanned them with X-rays and offered prizes to anyone who could find the ink with machine learning. In 2023, a computer science student called Luke Farritor found the first whole word inside a closed scroll. It was the Greek for purple. Later, he and two others read entire passages. They were about pleasure, and whether scarce things taste better."
+]
+],
+[
+"Mark Twain was here",
+[
+"Mark Twain visited Pompeii in 1867 and wrote about it in The Innocents Abroad. He looked at the ruts in the streets, and decided that the town’s road commissioners had never done their job.",
+"He was cross with them, because the wheels had worn the stones for generations. Then he saw one of the dead, and said that he hoped it was a street commissioner. After that, he felt better."
+]
+],
+[
+"Goethe was here",
+[
+"Goethe came in March 1787. He was struck by how small everything was. He compared the houses to doll’s houses, and noted how cheerful the painted walls still looked.",
+"He also wrote that the world has seen many disasters, but that few have given so much delight to those who came afterwards. It’s an uncomfortable thing to say. It’s also hard to deny, as you stand here with a ticket."
+]
+],
+[
+"Sodom and Gomorrah",
+[
+"In one house, somebody wrote the words Sodom and Gomorrah on the wall, in charcoal or paint. Those are the two cities that God destroys with fire in the Bible.",
+"Who would write that, here? Perhaps a Jewish or Christian resident who was disgusted by the neighbours. Or perhaps someone who dug his way in after the eruption, looked around, and knew exactly which story this was."
+]
+],
+[
+"Loaded dice",
+[
+"Gambling was illegal for most of the year and popular all of the time. Dice have been found in Pompeii, and some ancient dice are loaded. One painting in a bar tells the story like a comic strip.",
+"Two men are playing. One says, I won. The other says, it’s not three, it’s two. In the next scene they fight, and the innkeeper pushes them out and says, go outside if you want to fight. You can hear his voice."
+]
+],
+[
+"Beauty tips",
+[
+"Roman women with money used white lead for a pale face, soot for the eyes and red ochre for the cheeks. Hair was dyed, curled with hot irons, or bought. Blonde hair often came from Germany, off somebody else’s head.",
+"The poet Ovid wrote a book of beauty advice. In another poem he scolds a girlfriend because her hair has all fallen out from too much dyeing. Don’t worry, he says, more or less, you can always wear a captive’s."
+]
+],
+[
+"Concrete",
+[
+"Roman concrete was made with volcanic ash from this bay, from Pozzuoli. Mixed with lime and water, it sets even under the sea. Harbours made of it are still there.",
+"Researchers found that seawater and lime lumps help it to mend its own cracks. Meanwhile, modern concrete starts to crumble within a century. So the same volcanoes that destroyed Pompeii also gave the Romans the material that held up the Pantheon."
+]
+],
+[
+"Curses",
+[
+"If someone wronged you, you could write a curse on a thin sheet of lead, roll it up, push a nail through it and drop it in a grave or a well. Then the gods below would deal with it.",
+"Many are wonderfully petty. People cursed rival charioteers, thieves who had taken a cloak at the baths, and other people’s lovers. They were often careful to list every body part that should stop working, as if they were filling in a form."
+]
+],
+[
+"Doctors",
+[
+"Roman medicine was a mix of good surgery and wild guesswork. They could set bones, remove cataracts and treat wounds with wine and honey, which does kill germs. They also suggested gladiator’s blood for epilepsy.",
+"The poet Martial wrote about a doctor who became an undertaker. He says that the man is still doing the same job as before."
+]
+],
+[
+"The Vestal Virgins",
+[
+"In Rome, six priestesses kept a sacred fire burning. They were chosen as little girls and served for thirty years. They were honoured, rich, and had front seats at the games. They could free a condemned man just by meeting him in the street.",
+"But if one was found guilty of breaking her vow, she was buried alive in a small room with a lamp and some food. That way, technically, nobody had killed her. Roman religion was very keen on technicalities."
+]
+],
+[
+"Roads",
+[
+"The empire had something like eighty thousand kilometres of paved main roads, perhaps a good deal more in all. They were made for soldiers first. A message by relay could travel around eighty kilometres a day, and much more in an emergency.",
+"The first great road, the Appian Way, ran from Rome to Capua, not far from here, and was started in 312 BC, in the middle of the war with the Samnites. The Romans didn’t just beat you. They built a road to your house."
+]
+],
+[
+"A love story on a wall",
+[
+"Somebody here wrote that anyone who loves should flourish, and anyone who doesn’t know how to love should perish. And twice over should they perish, whoever forbids love. It turns up in several places, so it was probably a well-known line or song.",
+"Another hand, elsewhere in town, tells us that he wants to break Venus’s ribs with a stick, because she has broken his heart. In between those two is every relationship you’ve ever heard about."
+]
+],
+[
+"The soldier’s life",
+[
+"A Roman legionary signed up for about twenty-five years. He carried around thirty kilos or more, marched some thirty kilometres a day, and built a new camp with a ditch around it every night.",
+"The pay was steady, and at the end, you got money or land. A whole generation of Pompeians came from such men. That’s worth knowing when you see the size of the Amphitheatre they built here."
+]
+],
+[
+"Animals at the games",
+[
+"Roman shows needed animals from everywhere: lions, bears, leopards, crocodiles. When the Colosseum opened in the year 80, some nine thousand were said to have been killed in a hundred days.",
+"Cicero once saw elephants in such a show, back in 55 BC. The crowd, he says, felt pity, and a sense that these animals had something in common with humans. According to Pliny, the audience wept and cursed Pompey, who was paying for it all."
+]
+],
+[
+"The admiral",
+[
+"Pliny the Elder commanded the fleet across the bay. He was also the author of a huge encyclopaedia, with about twenty thousand facts, some of them true. He thought any moment not spent studying was a waste, and had books read to him in the bath.",
+"When the cloud rose, he wanted to go closer to take notes. Then a message came asking for help, and he launched the big ships. He told his frightened helmsman that fortune favours the brave. He died the next morning on the beach. Fortune had made other plans."
+]
+],
+[
+"Meanwhile, in China",
+[
+"In the same year that Pompeii was buried, the year 79, scholars in Luoyang met at the White Tiger Hall, in front of the Han emperor, to argue about the correct meaning of the Confucian classics. The record of that debate still exists.",
+"So at one end of the continent, people were settling the finer points of ritual, and at the other, people were running from a volcano. The two empires were about the same size, with perhaps fifty million people or more each. They knew of each other only as rumours."
+]
+],
+[
+"The man who almost reached Rome",
+[
+"In the year 97, a Chinese general sent an envoy named Gan Ying to find Rome. The Chinese called it Da Qin, Great Qin, as if it were a sort of mirror image of China at the other end of the world.",
+"He got as far as a sea, perhaps the Persian Gulf. Sailors told him that the crossing could take two years, and that many people died of homesickness on the way. He turned back. They may have been protecting their business as middlemen. It’s one of history’s great near misses."
+]
+],
+[
+"Silk",
+[
+"Rich Romans were crazy about Chinese silk, and grumpy Romans were scandalised by it. Seneca complained that a woman in silk might as well be naked. Pliny worked out that luxuries from India, China and Arabia cost the empire a hundred million sesterces a year.",
+"He also thought that silk grew on trees, and was combed off the leaves. In China, meanwhile, some people heard that the Romans made theirs from a kind of water sheep. Nobody had any idea, at either end."
+]
+],
+[
+"The Indian lady of Pompeii",
+[
+"In 1938, a small ivory statuette was found in a house here. It shows a woman with heavy jewellery and two attendants. She’s Indian. She was often called Lakshmi, though she’s more likely a nature spirit called a yakshi.",
+"She had travelled thousands of kilometres by ship and camel to end up as part of a piece of furniture in Pompeii. A contract on papyrus records just one ship’s cargo from Muziris, in India, worth around seven million sesterces. Pepper, ivory, nard. The world was already connected. It was just slow."
+]
+],
+[
+"The Roman computer",
+[
+"In 1901, divers found a lump of corroded bronze on a Greek shipwreck near Antikythera. X-rays showed more than thirty gears inside. It was a hand-cranked machine that predicted the positions of the sun and moon, and even eclipses.",
+"It was probably made in the second or early first century BC. Nothing as complex is known for over a thousand years afterwards. It was on a ship that may well have been heading for Italy, to be sold to the sort of person who lived in a big house here."
+]
+],
+[
+"Robots on stage",
+[
+"Heron of Alexandria lived at about the time of Pompeii’s destruction. He wrote a book on building automatic theatres. One was a small stage that rolled out by itself, performed a scene with fire, music and dancing figures, and rolled off again.",
+"It was powered by a falling weight, resting on grain or sand that trickled out slowly. The instructions were a rope, wound around an axle with pegs. If you change the winding, you change the performance. Some people call that the first programmable machine. It was a show cue list, made of string."
+]
+],
+[
+"The first vending machine",
+[
+"Heron also describes a machine for a temple. You put in a coin. It fell on a little pan at the end of a lever, the lever tipped and opened a valve, and out came a measure of holy water. When the coin slid off, the valve shut.",
+"He even made a ball that was spun by steam. It was a toy. People often ask why the Romans had no industrial revolution. There are many answers, but one is grim. If you own people, you’re in no hurry to replace them."
+]
+],
+[
+"Caesar’s cipher",
+[
+"Julius Caesar protected private letters by moving each letter three places along the alphabet. So A became D. Suetonius tells us, which means that it wasn’t a very well kept secret.",
+"There are only about two dozen possible shifts, so a patient child could break it. But most of his enemies couldn’t read Latin, or couldn’t read at all. Security depends on who’s attacking you. It’s still the first example in most cryptography courses."
+]
+],
+[
+"The magic square",
+[
+"In Pompeii there’s a word square scratched on a column: rotas, opera, tenet, arepo, sator. It reads the same in every direction. It means something like, the sower Arepo holds the wheels with care. Nobody knows who Arepo was. The word turns up nowhere else.",
+"People later noticed that its letters can be rearranged into a cross that says Pater Noster, Our Father, twice, with an A and an O left over at each end. Is it a secret Christian sign? Perhaps it’s just an excellent puzzle. It has been used as a charm against fires, fever and rabies."
+]
+],
+[
+"No zero",
+[
+"Try multiplying forty-seven by thirty-eight in Roman numerals. It’s dreadful. But Romans rarely calculated with the numerals. Those were for writing down the answer.",
+"For the sums, they used an abacus or pebbles on a board. A pebble is a calculus. That’s where calculate comes from, and calculus, and also the stone in your kidney."
+]
+],
+[
+"The ship of Theseus",
+[
+"Greek philosophers had a puzzle. The Athenians kept the ship of Theseus, and replaced each plank as it rotted. When none of the original wood is left, is it the same ship?",
+"Now look around you. The roofs are modern. Many walls have been rebuilt. The best paintings are in Naples, and copies stand in their place. Concrete from the nineteen fifties is holding up the first century. How much can you replace, before this stops being Pompeii? And if you say that it’s the place that counts, what about a perfect copy somewhere else?"
+]
+],
+[
+"The swerve",
+[
+"The Roman poet Lucretius wrote a long poem, around 55 BC, saying that everything is made of atoms falling through empty space. There’s no divine plan, no life after death, and so nothing to fear. A line that looks like a quote of his opening was scratched on walls in Pompeii.",
+"But if atoms just follow their paths, how could anyone be free? He added a tiny random swerve. Critics have said since then that random isn’t the same as free. People are still having that argument, now with neurons and quantum physics instead."
+]
+],
+[
+"Is death bad for you",
+[
+"Epicurus had an argument. While you exist, death isn’t here. When death is here, you don’t exist. So when, exactly, is it bad for you? There were followers of his all around this bay.",
+"A modern answer is that death is bad because of what it takes away: the life you would have had. But Lucretius has a comeback. You weren’t bothered by the endless time before you were born. Why worry about the endless time after? It’s hard to think of a better place to try to answer him."
+]
+],
+[
+"Stoics",
+[
+"The other fashionable philosophy was Stoicism. The Stoics said that we suffer less from events than from our judgements about them. You can’t control the volcano. You can control what sort of person you are while it’s happening.",
+"It’s easy to say from a chair. But one of the great Stoics, Epictetus, had been enslaved, and he was living in Rome at around this time. When he said that nobody can take away your power of choice, he wasn’t being theoretical."
+]
+],
+[
+"What a cast can’t tell you",
+[
+"Look at a plaster cast, and you can’t help reading a mind into it. She was afraid. He was protecting her. But what we actually have is the position of a body, in ash. The feelings come from us.",
+"Philosophers call this the problem of other minds. You never see anyone’s inner life directly. You infer it from what their body does. Usually we get to check by asking. Here we can’t, and we do it anyway, straight away, with great confidence. And the DNA has shown how wrong we can be."
+]
+],
+[
+"The Pompeii premise",
+[
+"Archaeologists have a phrase, the Pompeii premise. It’s the mistake of thinking that a site is a snapshot, with everything just where people had left it. Normal sites are rubbish, repairs and things that were moved.",
+"The joke is that even Pompeii isn’t like that. People packed, fled, returned and dug. Rooms were being repaired and used for storage. So when you find a pot in a bedroom, it may tell you where they kept pots, or only where someone dropped one while running."
+]
+],
+[
+"The brain made of glass",
+[
+"In Herculaneum, a young man was found lying on his bed in a building for the cult of Augustus. He may have been the caretaker. Inside his skull were pieces of shiny black glass.",
+"In 2020, researchers said that it was his brain. A blast of extremely hot ash heated it, and then it cooled so fast that it turned to glass. Under a microscope they reported seeing what look like nerve cells. As far as we know, it’s the only case of its kind, and some scientists still have doubts about it."
+]
+],
+[
+"Vesuvius now",
+[
+"The volcano over there isn’t extinct. It’s asleep. The last eruption was in March 1944, during the war. It destroyed villages and dozens of American bomber planes parked at its foot.",
+"Around seven hundred thousand people live in the official danger zone. There’s a plan to move them all within about three days, with each town matched to a region elsewhere in Italy. The hard bit isn’t the driving. It’s deciding when to say go, and being wrong."
+]
+],
+[
+"The bigger volcano",
+[
+"Vesuvius gets the postcards, but the one that worries many scientists is on the other side of Naples. Campi Flegrei, the burning fields, is a huge volcanic crater, with towns inside it. It had a colossal eruption about forty thousand years ago.",
+"The ground there slowly rises and falls, as if it were breathing. In Pozzuoli, there are Roman columns with holes made by sea molluscs, several metres up. So they were standing, then under the sea, and then out again, without falling over."
+]
+],
+[
+"Why the ash was so good",
+[
+"Why is Pompeii so well preserved? The first part was a gentle fall of small stones, which packed itself around everything. Then came fine ash, which sealed it up and kept out air and water.",
+"Herculaneum, which is closer to the mountain, got something different: deep, hot flows that turned wood to charcoal instead of rotting it. There you can see beds, doors, a cradle, and even a loaf with a stamp on it. Same volcano, same day, two different kinds of time capsule."
+]
+],
+[
+"Floating rock",
+[
+"If you find any pumice, it’s that pale, very light stone full of holes. It’s basically frozen foam. Gas in the magma expanded as it shot up, like when you open a shaken bottle, and the bubbles set solid.",
+"It floats on water. After eruptions, whole rafts of it can drift across oceans for years, carrying little sea creatures to new homes. And people still use it for scrubbing their feet. The Romans did, too."
+]
+],
+[
+"White statues",
+[
+"We think of ancient statues as pure white marble. They weren’t. They were painted: skin, hair, eyes, patterned clothes, often in bright colours. The paint fell off, or was cleaned off by people who preferred it white.",
+"Pompeii is one of the places that proves it, because some statues were found with their colour still on. For centuries, artists copied a look that had never existed. A whole idea of good taste was built on a cleaning mistake."
+]
+],
+[
+"God from the machine",
+[
+"When a Greek plot got too tangled, a god would be lowered in by crane to fix everything. The Romans called it deus ex machina, god from the machine. Critics complained about it even then. Aristotle thought that it was cheating.",
+"Roman stages loved effects. There were trapdoors, thunder made by rolling stones in bronze jars, and turning scenery with a different scene on each side. If you’ve ever sworn at a fly cue, you have very old company."
+]
+],
+[
+"How many people lived here",
+[
+"Try it yourself. The town covers about sixty-six hectares inside the walls. Take away the third that’s not dug, plus gardens, public squares and streets. Guess how many houses there are, and then how many people in each.",
+"That last guess is the killer. Were there five in a house, or fifteen, with lodgers and enslaved workers upstairs? Change it slightly, and Pompeii goes from about seven thousand people to twenty thousand. That’s why you hear so many different numbers. Most say about eleven thousand. Everyone’s really guessing."
+]
+],
+[
+"Bad spelling is gold",
+[
+"The graffiti here are full of spelling mistakes, and linguists love them. People wrote what they heard. They drop the letter H and the final M, and mix up certain vowels.",
+"It shows that spoken Latin was already drifting away from what you learn in school, and on its way to becoming Italian, Spanish and French. So the person who couldn’t spell was, in a way, from the future."
+]
+],
+[
+"Words you got from here",
+[
+"A few words with a Roman story. Candidate comes from the white toga of a politician. Arena means sand, which soaked up the blood. A person was a persona, a theatre mask. Sinister just means left.",
+"Trivia comes from a place where three roads meet, the sort of corner where people stand about and chat. And volcano is from Vulcan, the god of fire. His festival was on the twenty-third of August, the day before the traditional date of the eruption."
+]
+],
+[
+"A mountain of rubbish",
+[
+"In Rome, there’s a hill about thirty-five metres high called Monte Testaccio. It’s made almost entirely of broken olive oil jars. There may be more than fifty million of them. They were carefully stacked and sprinkled with lime for the smell.",
+"Many still have labels in ink: weight, shipper, date, the tax inspector. It’s a rubbish dump with a database. Today there are nightclubs dug into the side of it, because the gaps between the pots keep the rooms cool."
+]
+],
+[
+"Fast food, slow mystery",
+[
+"The recipe for the park’s wine, bread and sauce can be partly rebuilt by chemistry. But nobody can rebuild the taste. One Roman spice, silphium, was so popular in food and medicine that it was worth its weight in silver, and by Nero’s time it had practically vanished.",
+"It’s often called the first plant that we know people used up. In recent years, a botanist in Turkey has suggested that a rare plant growing there may be a close match. If he’s right, a lost flavour of this town may be growing on a hillside."
+]
+],
+[
+"Pompeii without a phone",
+[
+"Think about how news moved. Most of the empire learned about the eruption weeks later, from sailors, soldiers and letters. Some people must have come home from a long trip, up this very road, and found no town.",
+"Ash is said to have reached Rome, Egypt and Syria. According to one later historian, people there thought that the world was being turned upside down, and that the sun was disappearing into the earth. For a while, nobody knew what had happened. Then somebody arrived who had seen it."
+]
+],
+[
+"What would be left of us",
+[
+"Suppose your own street were buried this afternoon, and dug up in the year 4000. What would they work out? Your phone would be a small black mirror, held by nearly every body. They’d surely say that it was religious.",
+"They would know what you ate and what you threw away. They’d misread your jokes. They would name your home after whatever was on the wall. And some guide would point at your kitchen and say, very confidently, that this was a rather modest house."
+]
+]
+].map(([n,a])=>({n,a,key:'f:'+n}));
+FI.push(...AN);
+if(new Date().getMonth()||new Date().getDate()>5)AN[0].a[0]=AN[0].a[0].replace('As it happens, tomorrow is a Roman festival. The first','The first');
 function openTalk(t,sub){halt();cur=-1;block=null;now={a:t.a,key:t.key};kind(false);note('');$('list').hidden=true;$('all').textContent='All stops';$('name').textContent=t.n;$('stat').textContent=sub;
- const at=me||[S[4].px,S[4].py];nextI=S.map((s,i)=>i).sort((p,q)=>Math.hypot(S[p].px-at[0],S[p].py-at[1])-Math.hypot(S[q].px-at[0],S[q].py-at[1])).find(i=>!heard.has(i))??0;
+ const at=me||[S[4].px,S[4].py];nextI=S.map((s,i)=>i).sort((p,q)=>Math.hypot(S[p].px-at[0],S[p].py-at[1])-Math.hypot(S[q].px-at[0],S[q].py-at[1])).find(i=>!fin(i,S[i].a))??0;
  $('dir').href=gmap(at[0],at[1]);$('text').innerHTML=paras(t.a);$('text').scrollTop=0;marks()}
-function filler(){let f=FI.filter(t=>!told.has(t.key));if(!f.length){FI.forEach(t=>told.delete(t.key));f=FI}const t=f[Math.floor(Math.random()*f.length)];tell(t.key);return t}
-$('rand').onclick=()=>{openTalk(filler(),'Random yap, true almost anywhere in town');start(0)};
+let turn=0;
+/* the history series plays in order, taking turns with a random topic; nothing already played comes back */
+function filler(){const h=HI.find(t=>!fin(t.key,t.a)),f=FI.filter(t=>!fin(t.key,t.a)),half=f.find(t=>part[t.key]);
+ if(half)return half;if(h&&(part[h.key]||!f.length||turn++%2===0))return h;return f[Math.floor(Math.random()*f.length)]||null}
+const label=t=>t.part?`The story so far, part ${t.part} of ${HI.length}`:'Random yap';
+$('rand').onclick=()=>{const t=filler();if(!t)return note('You’ve heard every general topic. Tap All stops to start over.');openTalk(t,label(t));start(0,'',true)};
 
 /* walking mode: live GPS. Only works where the page is allowed to read location (its own web address, not inside another app's frame) */
 let top_=false;try{top_=window.top===window}catch{}
 if(top_&&!window.claude&&'geolocation'in navigator){
  const check=async()=>{try{const v=+(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text());if(v>VERSION){$('upd').textContent=`Version ${v} is ready. Tap to update`;$('upd').hidden=false;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}};
  check();setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
- const said=new Set(),BIG={5:55,14:35,17:38,18:42,22:75,23:75,24:35,25:40,26:45};let watch=null,lock=null;
+ const BIG={5:55,14:35,17:38,18:42,22:75,23:75,24:35,25:40,26:45};let watch=null,lock=null;
  const btn=$('here');btn.textContent='Follow me';
 const nm=h=>h.n.split(',')[0];
- const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,go:()=>open(i)})),...HS.map(h=>({n:nm(h),px:h.px,py:h.py,key:h.ad,near:!h.exact,rad:h.exact?18:32,go:()=>openBlock(h.k,h)}))];
+ const spots=[...S.map((s,i)=>({n:s.n,px:s.px,py:s.py,key:i,rad:BIG[i+1]||26,a:s.a,go:()=>open(i)})),...HS.map(h=>({n:nm(h),px:h.px,py:h.py,key:h.ad,near:!h.exact,rad:h.exact?18:32,a:h.a,go:()=>openBlock(h.k,h)}))];
  const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
  let auto=null,quiet=0,stuck=0,lastBlock='';
  const the=n=>/^(Porta|Via|Vicolo|Schola)/.test(n)?n:'the '+n;
- const best=()=>spots.filter(p=>!said.has(p.key)&&!heard.has(p.key)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>(a.p.near-b.p.near)||a.d/a.p.rad-b.d/b.p.rad)[0];
+ const best=()=>spots.filter(p=>!fin(p.key,p.a)).map(p=>({p,d:dist(p)})).filter(o=>o.d<o.p.rad+Math.min(acc,20)/2).sort((a,b)=>(a.p.near-b.p.near)||a.d/a.p.rad-b.d/b.p.rad)[0];
  const onSt=()=>{const seg=([ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((me[0]-ax)*dx+(me[1]-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(me[0]-ax-t*dx,me[1]-ay-t*dy)*MPP};
-  return ST.filter(t=>!told.has(t.key)).map(t=>({t,d:Math.min(...t.l.slice(1).map((p,i)=>seg(t.l[i],p)))})).filter(o=>o.d<7+Math.min(acc,16)/2).sort((a,b)=>a.d-b.d)[0]?.t};
+  return ST.filter(t=>!fin(t.key,t.a)).map(t=>({t,d:Math.min(...t.l.slice(1).map((p,i)=>seg(t.l[i],p)))})).filter(o=>o.d<7+Math.min(acc,16)/2).sort((a,b)=>a.d-b.d)[0]?.t};
  const left=()=>auto&&auto.p&&dist(auto.p)>auto.p.rad+30+Math.min(acc,20)/2;
  /* pick what to say next: a place, then the street, then something to spot anywhere */
  function yap(fill=true){if(mode!=='idle'||!$('list').hidden||!me)return false;
   let go,intro='';const c=acc<=60&&best(),t=!c&&acc<=40&&onSt();
-  if(c){const{p,d}=c;said.add(p.key);auto={p,key:p.key};intro=p.near?`On the block near you, at ${p.key.split('.').join(' ')}: ${the(p.n)}.`:d<12?`You’re at ${the(p.n)}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: ${the(p.n)}.`;go=p.go}
-  else if(t){tell(t.key);auto={key:t.key};go=()=>openTalk(t,'The street you’re on')}
-  else if(fill){const f=filler(),k=K.map(k=>({k,d:dist(k)})).sort((a,b)=>a.d-b.d)[0];auto={key:f.key};
-   if(k.d<35&&acc<=30&&k.k.id!==lastBlock){lastBlock=k.k.id;intro=`You’re somewhere around Regio ${k.k.g}, block ${k.k.n}. ${f.n}.`}else intro=f.n+'.';go=()=>openTalk(f,`Around ${k.d<60?k.k.id:'here'}. Something to spot anywhere`)}
+  if(c){const{p,d}=c;auto={p,key:p.key};intro=part[p.key]?.length?`Back to ${the(p.n)}.`:p.near?`On the block near you, at ${p.key.split('.').join(' ')}: ${the(p.n)}.`:d<12?`You’re at ${the(p.n)}.`:`Near you, about ${m10(d)} metres ${dirn(p)}: ${the(p.n)}.`;go=p.go}
+  else if(t){auto={key:t.key};if(part[t.key]?.length)intro=`Back on ${t.n}.`;go=()=>openTalk(t,'The street you’re on')}
+  else if(fill){const f=filler();if(!f){if(!$('note').textContent)note('You’ve heard everything general. I’ll speak up again when you reach somewhere new.');return false}const k=K.map(k=>({k,d:dist(k)})).sort((a,b)=>a.d-b.d)[0];auto={key:f.key};
+   if(k.d<35&&acc<=30&&k.k.id!==lastBlock){lastBlock=k.k.id;intro=`You’re somewhere around Regio ${k.k.g}, block ${k.k.n}. ${f.n}.`}else intro=part[f.key]?.length?`Back to ${f.n}.`:f.part?`The story so far, part ${f.part}. ${f.n}.`:f.n+'.';go=()=>openTalk(f,label(f)+(k.d<60?`. You’re around ${k.k.id}`:''))}
   else return false;
-  go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro);return true}
+  go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro,true);return true}
  /* between paragraphs: move on if you've walked away, or if a real place has come up during general talk */
  atBreak=()=>{if(!following||!me||!auto||now?.key!==auto.key)return false;const c=acc<=60&&best();if(auto.p?left():c){halt();return yap()}return false};
  function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
@@ -1238,7 +1837,7 @@ const nm=h=>h.n.split(',')[0];
    if(x<-400||y<-400||x>W+400||y>HH+400)return stop('You look to be outside the ruins, so I’ve stopped following.');
    me=[x,y];atStop=null;put('pg-me',me);put('pg-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap(false)},
    e=>e.code===1?stop('Location is blocked for this page. Allow it in your browser’s site settings, then tap Follow me again.'):note('Weak GPS signal. Still trying.'),{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
- $('skip').onclick=()=>{halt();doneAt=0;setTimeout(()=>yap(),250)};
+ $('skip').onclick=()=>{if(auto)finish(auto.key);else if(now)finish(now.key);halt();marks();doneAt=0;setTimeout(()=>yap(),250)};
  setInterval(()=>{if(!following||!me)return;
   if(mode==='play'&&eng==='p'&&syn&&!syn.speaking&&!syn.pending){if(++stuck>3){stuck=0;halt()}}else stuck=0;
   if(mode==='idle')yap(Date.now()-doneAt>3500)},1500);
