@@ -19,6 +19,7 @@ button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;border:0;bac
 #app{height:100%;display:flex;flex-direction:column}
 header{background:var(--red);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px}
 header h1{font-size:23px;flex:1;white-space:nowrap}#ver{font:600 13px/1 Figtree,sans-serif}
+#vat{flex:none;background:#1769d2;color:#fff;padding:12px 16px;text-align:center;font-weight:600;font-size:16px}
 #upd{flex:none;background:#f3c96b;color:var(--ink);width:100%;padding:10px 16px}
 header button{background:#ffffff26;border-radius:22px;padding:0 15px;color:#fff}
 header button[aria-pressed=true]{background:#fff;color:var(--deep)}
@@ -71,7 +72,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 </style>
 <div id="app">
 <header><h1>Pompeii <small id="ver"></small></h1><button id="find" aria-label="Search by name or street sign"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button><button id="here" aria-pressed="false">I’m here</button><button id="all">All stops</button></header>
-<button id="upd" hidden></button>
+<button id="upd" hidden></button><a id="vat" href="vatican/" hidden>Going to the Vatican Museums? Open that guide</a>
 <div id="wrap">
 <div id="map" aria-label="Map of Pompeii"><img id="img" src="map.webp" alt="Street map of the ruins of Pompeii"><div id="blocks"></div><div id="pins"></div><div id="acc" hidden></div><div id="me" hidden></div>
 <div id="hint" hidden>Tap the map where you’re standing</div>
@@ -84,7 +85,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 </div></div>
 <script>
 {
-const VERSION=6;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=7;document.getElementById('ver').textContent='v'+VERSION;
 const H='Open 9:15 to 16:20, last entry 16:00', P='Open air, until 17:00', O='View from outside only';
 // n name, t tile (col,row), x,y in tile picture, s hours, a paragraphs, l look for
 const S=[
@@ -720,7 +721,7 @@ function find(){setPlacing(false);$('list').innerHTML='<h2>Find a place</h2><p>T
 const progress=()=>{const all=[...S.map((s,i)=>[i,s.a]),...HS.map(h=>[h.ad,h.a]),...ST.map(t=>[t.key,t.a]),...HI.map(t=>[t.key,t.a]),...FI.map(t=>[t.key,t.a])],n=all.filter(([k,a])=>fin(k,a)).length;return`<p class="none" id="prog">Heard ${n} of ${all.length}: stops, houses, streets, history and random topics. Nothing you’ve heard plays again by itself.</p><button class="alt" id="reset">Start over and forget what I’ve heard</button>`};
 $('find').onclick=find;
 function list(near){const o=S.map((s,i)=>i);if(near&&me)o.sort((a,b)=>dist(S[a])-dist(S[b]));
- $('list').innerHTML=(near?'<h2>Nearest to you</h2><p>Straight-line distances from where you marked yourself. Streets take a little longer.</p>':'<h2>All 26 stops</h2><p>In walking order from Porta Marina. Hollow numbers are ones you’ve heard. Houses stop letting people in at 16:00.</p>')
+ $('list').innerHTML=(near?'<h2>Nearest to you</h2><p>Straight-line distances from where you marked yourself. Streets take a little longer.</p>':'<h2>All 26 stops</h2><p>In walking order from Porta Marina. Hollow numbers are ones you’ve heard. Houses stop letting people in at 16:00.</p>'+(window.claude?'':'<p><a href="vatican/">Switch to the Vatican Museums guide</a></p>'))
  +o.map(i=>rowH(i,near)).join('')+progress();
  $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map'}
 $('all').onclick=()=>{setPlacing(false);if($('list').hidden)list(false);else{$('list').hidden=true;$('all').textContent='All stops'}};
@@ -1825,6 +1826,7 @@ $('rand').onclick=()=>{const t=filler();if(!t)return note('You’ve heard every 
 
 /* walking mode: live GPS. Only works where the page is allowed to read location (its own web address, not inside another app's frame) */
 let top_=false;try{top_=window.top===window}catch{}
+if(top_&&!window.claude)$('vat').hidden=false;
 if(top_&&!window.claude&&'geolocation'in navigator){
  const check=async()=>{try{const v=+(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text());if(v>VERSION){$('upd').textContent=`Version ${v} is ready. Tap to update`;$('upd').hidden=false;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}};
  check();setInterval(check,60000);setInterval(loadClips,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
