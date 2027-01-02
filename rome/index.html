@@ -108,7 +108,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 </div></div>
 <script>
 {
-const VERSION=4;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=5;document.getElementById('ver').textContent='v'+VERSION;
 const S=[
 {
 "n": "Piazza Navona",
@@ -2398,10 +2398,11 @@ const nm=h=>h.n.split(',')[0];
 ];
  const say2=new Audio();let q=[],dirs=get('rm-dirs',true),tgt=null,own=false,leg=null,hold=null,trail=[],comp=null,offN=0,lastR=0,lastW=0,fetching=false,idx=0;
  const one=t=>new Promise(ok=>{let d=false;const fin2=()=>{if(!d){d=true;clearTimeout(w);ok()}},w=setTimeout(fin2,9000),sp=()=>{if(!syn)return fin2();const v=new SpeechSynthesisUtterance(t);v.lang='en-GB';v.onend=v.onerror=fin2;window.__g=v;syn.speak(v)};const u=clipOf(t);window.__said?.push(t);if(!u)return sp();say2.onended=fin2;say2.onerror=()=>{say2.onerror=null;sp()};say2.src=u;say2.play().catch(()=>{if(!d)sp()})});
+ const chime=()=>new Promise(ok=>{let d=false;const f=()=>{if(!d){d=true;clearTimeout(w);ok()}},w=setTimeout(f,1500);window.__said?.push('*chime*');say2.onended=say2.onerror=f;say2.src=chimeU;say2.play().catch(f)});let chimeU='chime.mp3';fetch(chimeU).then(r=>r.blob()).then(b=>chimeU=URL.createObjectURL(b)).catch(()=>{});
  async function tell(...ks){if(!dirs)return;q.push(...ks.map(k=>GP[k]||k));if(busy)return;busy=true;let res=null;
   if(audOn&&mode==='play'){const r=run;aud.pause();res=()=>{if(r===run&&audOn&&mode==='play')aud.play().catch(()=>{})}}
   else if(eng==='p'&&mode==='play'){const n=Math.max(0,curP),o=only,k=now?.key;halt();res=()=>{if(now?.key===k&&mode==='idle')start(n,'',o)}}
-  while(q.length)await one(q.shift());busy=false;res?.()}
+  await chime();while(q.length)await one(q.shift());busy=false;res?.()}
  const buzz=t=>navigator.vibrate?.(t.endsWith('l')?[250]:[120,120,120]);
  const norm2=a=>Math.atan2(Math.sin(a),Math.cos(a)),deg=a=>norm2(a)*180/Math.PI,brg=(a,b)=>Math.atan2(b[0]-a[0],-(b[1]-a[1])),D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*MPP;
  const head=(strict)=>{const n=trail.at(-1);for(let i=trail.length-2;i>=0;i--){const t=trail[i];if(n.t-t.t>25000)break;if(D(n.p,t.p)>=11)return brg(t.p,n.p)}return strict?null:comp};
