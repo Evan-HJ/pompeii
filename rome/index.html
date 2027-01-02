@@ -85,7 +85,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #up{flex:none;display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 10px;padding:8px 14px;border-radius:12px;background:#e9f0fb;color:#0d3f82;text-align:left;font-size:15px}
 #up span{flex:1}#up small{display:block;font-weight:400;font-size:13px}#up svg{flex:none;width:22px;height:22px;fill:var(--blue)}#up em{font-style:normal;white-space:nowrap}
 #gd{flex:none;display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 10px;padding:10px 14px;border-radius:12px;background:var(--blue);color:#fff;text-align:left;font-size:19px}#gd span{flex:1}#gd small{display:block;font-weight:400;font-size:14px}#gd svg{flex:none;width:32px;height:32px;fill:#fff}#gd em{font-style:normal;font-size:14px}
-#dark{position:fixed;inset:0;background:#000;color:#9a9a9a;z-index:99;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none}#dark svg{width:120px;height:120px;fill:#8fb8ef}#dk1{font-size:26px;margin:26px 0 4px;color:#cfcfcf}#dk2{margin:0}#dk3{margin:40px 0 0;font-size:14px}
+#dark{position:fixed;inset:0;background:#000;color:#9a9a9a;z-index:99;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none}#dark svg{width:120px;height:120px;fill:#8fb8ef}#dk1{font-size:26px;margin:26px 0 4px;color:#cfcfcf}#dk2{margin:0}#dk3{margin:40px 0 0;font-size:14px}.cn{position:absolute;width:84px;height:84px;display:grid;place-items:center;font-size:20px;border-radius:50%;border:1px solid #555;color:#8a8a8a}.cn.ok{background:#1769d2;color:#fff}.cn:nth-of-type(1){left:14px;top:30px}.cn:nth-of-type(2){right:14px;top:30px}.cn:nth-of-type(3){right:14px;bottom:30px}.cn:nth-of-type(4){left:14px;bottom:30px}
 #pic{margin:12px 0 0;position:relative}#pic img{display:block;width:100%;height:190px;object-fit:cover;object-position:50% 35%;border-radius:12px;background:var(--line)}#pic.full img{height:auto;max-height:none}
 #pic figcaption{font-size:13px;color:var(--soft);margin-top:4px}#pic a{color:inherit}
 .tabs{display:flex;gap:6px;padding:4px 16px 12px}.tabs button{flex:1;border:1px solid var(--line);border-radius:22px;font-size:15px;padding:0 6px}.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
@@ -104,11 +104,11 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 <button id="gd" hidden aria-label="Repeat the directions"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><span></span><em></em></button><button id="up" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><span></span><em></em></button>
 <div id="acts"><button id="skip" hidden>Skip this</button><button id="take" hidden>Take me here</button><button id="pocket" hidden>Pocket mode</button><button id="gdt" hidden>Directions off</button><button id="next">Next stop</button><button id="rand">Tell me a story</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps</a><a id="plan" href="#" hidden></a></div>
 <p id="note" role="status" hidden></p><div id="text"></div></section>
-<div id="list" hidden></div><div id="dark" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><p id="dk1"></p><p id="dk2"></p><p id="dk3">Touches are ignored. Hold anywhere for a second to come back.</p></div>
+<div id="list" hidden></div><div id="dark" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><p id="dk1"></p><p id="dk2"></p><p id="dk3">To come back, tap the corners in order: 1, 2, 3, 4.</p><b class="cn">1</b><b class="cn">2</b><b class="cn">3</b><b class="cn">4</b></div>
 </div></div>
 <script>
 {
-const VERSION=3;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=4;document.getElementById('ver').textContent='v'+VERSION;
 const S=[
 {
 "n": "Piazza Navona",
@@ -2446,7 +2446,15 @@ const nm=h=>h.n.split(',')[0];
  $('take').onclick=()=>{const i=cur;dirs=true;put('rm-dirs',true);own=true;if(following)aim(i);else{tgt=i;btn.onclick();}};
  $('gdt').onclick=()=>{dirs=!dirs;put('rm-dirs',dirs);if(dirs){own=false;idx=keyNow();if(me)aim(KEY[idx])}else{tgt=null;leg=null;hold=null;$('leg').setAttribute('d','');upNext()}show()};
  $('gd').onclick=()=>{if(hold)return onward();if(!leg)return route([GN[tgt]]);const t=nextT(),d=t?t.s-leg.s:0;tell(...(t&&d<60?[(d>25?'T':'')+t.k]:setOff()))};
- {let h=null;$('pocket').onclick=()=>{$('dark').hidden=false;document.documentElement.requestFullscreen?.().catch(()=>{})};const o=$('dark');o.onpointerdown=e=>{e.preventDefault();h=setTimeout(()=>{o.hidden=true;document.exitFullscreen?.().catch(()=>{})},1000)};o.onpointerup=o.onpointercancel=()=>clearTimeout(h);o.oncontextmenu=e=>e.preventDefault()}
+ /* pocket mode: only four clean taps, corner by corner in order, unlock it; anything else starts the pattern again */
+ {const o=$('dark'),cs=[...o.querySelectorAll('.cn')];let n=0,t0=0,dn=null,many=false;const full=()=>{if(!document.fullscreenElement)o.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})},mark=()=>cs.forEach((c,i)=>c.classList.toggle('ok',i<n)),zero=()=>{n=0;mark()},pts=new Set();
+  const out=()=>{o.hidden=true;zero();pts.clear();document.exitFullscreen?.().catch(()=>{})};
+  $('pocket').onclick=()=>{zero();pts.clear();o.hidden=false;full();try{history.pushState({dark:1},'')}catch{}};
+  addEventListener('popstate',()=>{if(!o.hidden)try{history.pushState({dark:1},'')}catch{}});
+  o.onpointerdown=e=>{e.preventDefault();pts.add(e.pointerId);if(pts.size>1){many=true;zero()}dn={x:e.clientX,y:e.clientY,t:Date.now()}};
+  const up2=e=>{e.preventDefault();pts.delete(e.pointerId);const m=many;if(!pts.size)many=false;full();const d=dn;if(m||!d||e.type==='pointercancel'||Date.now()-d.t>450||Math.hypot(e.clientX-d.x,e.clientY-d.y)>18)return zero();
+   if(n&&Date.now()-t0>6000)zero();const b=cs[n].getBoundingClientRect();if(d.x<b.left||d.x>b.right||d.y<b.top||d.y>b.bottom)return zero();if(!n)t0=Date.now();n++;mark();if(n===4)out()};
+  o.onpointerup=o.onpointercancel=up2;o.oncontextmenu=e=>e.preventDefault()}
  /* between paragraphs: move on if you've walked away, or if a real place has come up during general talk */
  atBreak=()=>{if(!following||!me||!auto||now?.key!==auto.key)return false;const c=acc<=60&&best();if(auto.p?left():c){halt();return yap()}return false};
  function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);guideOff();$('skip').hidden=true;draw();note(t||'')}
