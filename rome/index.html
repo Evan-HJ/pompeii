@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rome walking guide</title>
-<meta name="claude:search" content="A pocket audio guide for walking around central Rome. A street map carries 42 numbered stops from Piazza Navona to the Colosseum. Tap Follow me and it talks about whatever you walk past, with stories in between. Also a self-guided walking tour or audio tour map.">
+<meta name="claude:search" content="A pocket audio guide for walking around central Rome. A street map carries 68 numbered stops from Piazza Navona to the Colosseum. Tap Follow me and it talks about whatever you walk past, with stories in between. Also a self-guided walking tour or audio tour map.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Marcellus&display=swap">
@@ -69,23 +69,46 @@ header button[aria-pressed=true]{background:#fff;color:var(--deep)}
 .row em{font-style:normal;color:var(--blue);white-space:nowrap;font-size:15px}
 #app{overflow:hidden}#text,#map{min-height:0}header{flex:none}#wrap{min-height:0;flex:1;position:relative;display:flex;flex-direction:column}
 @media(min-width:900px){#wrap{flex-direction:row}#map{order:2}#sheet{width:400px;max-height:none}}
+
+#route{position:absolute;left:0;top:0;width:2800px;height:2500px;transform-origin:0 0;pointer-events:none}
+#route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#map.far .pin:not(.on):not(.nx) i{width:20px;height:20px;font-size:0;border-width:2px}
+.pin.nx{z-index:2}.pin.nx i{outline:3px solid var(--blue);outline-offset:1px}
+#grab{flex:none;min-height:26px;height:26px;width:100%;display:grid;place-items:center;touch-action:none}#grab:before{content:'';width:44px;height:5px;border-radius:3px;background:#c9bbb5}
+#sheet{border-radius:16px 16px 0 0;margin-top:-14px;max-height:56%}#sheet.s0{max-height:none}#sheet.s2{max-height:86%}#sheet.s2 #text{flex:1}
+#att{bottom:14px}#zoom{bottom:48px}
+#top{display:block;padding:0 16px 8px}#top h2{font-size:22px}
+#ctl{display:flex;align-items:center;gap:6px}#play{width:56px;height:56px}
+#pb,#pf{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--deep)}#pb svg,#pf svg{width:24px;height:24px;fill:currentColor}
+#head{display:flex;align-items:center;gap:8px}#head>div:first-child{flex:1}
+#seg{display:flex;gap:3px;margin-top:10px}#seg i{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}#seg b{display:block;height:100%;width:0;background:var(--red)}#seg .d b{width:100%;opacity:.45}
+#up{flex:none;display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 10px;padding:8px 14px;border-radius:12px;background:#e9f0fb;color:#0d3f82;text-align:left;font-size:15px}
+#up span{flex:1}#up small{display:block;font-weight:400;font-size:13px}#up svg{flex:none;width:22px;height:22px;fill:var(--blue)}#up em{font-style:normal;white-space:nowrap}
+#gd{flex:none;display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 10px;padding:10px 14px;border-radius:12px;background:var(--blue);color:#fff;text-align:left;font-size:19px}#gd span{flex:1}#gd small{display:block;font-weight:400;font-size:14px}#gd svg{flex:none;width:32px;height:32px;fill:#fff}#gd em{font-style:normal;font-size:14px}
+#dark{position:fixed;inset:0;background:#000;color:#9a9a9a;z-index:99;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none}#dark svg{width:120px;height:120px;fill:#8fb8ef}#dk1{font-size:26px;margin:26px 0 4px;color:#cfcfcf}#dk2{margin:0}#dk3{margin:40px 0 0;font-size:14px}
+#pic{margin:12px 0 0;position:relative}#pic img{display:block;width:100%;height:190px;object-fit:cover;object-position:50% 35%;border-radius:12px;background:var(--line)}#pic.full img{height:auto;max-height:none}
+#pic figcaption{font-size:13px;color:var(--soft);margin-top:4px}#pic a{color:inherit}
+.tabs{display:flex;gap:6px;padding:4px 16px 12px}.tabs button{flex:1;border:1px solid var(--line);border-radius:22px;font-size:15px;padding:0 6px}.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.sec{padding:16px 16px 6px;margin:0!important;color:var(--deep)!important;font-weight:600}
+@media(min-width:900px){#grab{display:none}#sheet,#sheet.s0,#sheet.s2{max-height:none;margin:0;border-radius:0}#zoom{bottom:34px}#att{bottom:0}}
 </style>
 <div id="app">
 <header><h1>Rome <small id="ver"></small></h1><button id="find" aria-label="Search by name or street sign"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></svg></button><button id="here" aria-pressed="false">I’m here</button><button id="all">All stops</button></header>
 <button id="upd" hidden></button>
 <div id="wrap">
-<div id="map" aria-label="Map of central Rome"><img id="img" src="map.webp" alt="Street map of central Rome"><div id="blocks"></div><div id="pins"></div><div id="acc" hidden></div><div id="me" hidden></div>
+<div id="map" aria-label="Map of central Rome"><img id="img" src="map.webp" alt="Street map of central Rome"><svg id="route" viewBox="0 0 2800 2500" aria-hidden="true"></svg><div id="blocks"></div><div id="pins"></div><div id="acc" hidden></div><div id="me" hidden></div>
 <div id="hint" hidden>Tap the map where you’re standing</div>
 <div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rot" aria-label="Rotate map">↻</button><button id="north" aria-label="Turn north up"><svg viewBox="0 0 24 24"><path d="M12 2l5 10h-10z" fill="#a5211b"/><path d="M12 22l5-10h-10z" fill="#b9aca8"/></svg></button></div>
 <div id="att">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div></div>
-<section id="sheet"><div id="top"><div><h2 id="name"></h2><p id="stat"></p></div><button id="play" aria-label="Play"></button></div>
-<div id="acts"><button id="skip" hidden>Skip this</button><button id="next">Next stop</button><button id="rand">Random yap</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps, live GPS</a><a id="plan" href="#" target="_blank" rel="noopener" hidden>Door numbers and photos</a><button id="fold">Hide text</button></div>
+<section id="sheet"><button id="grab" aria-label="Resize this panel"></button><div id="top"><div id="head"><div><h2 id="name"></h2><p id="stat"></p></div><div id="ctl"><button id="pb" aria-label="Back one paragraph"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button><button id="play" aria-label="Play"></button><button id="pf" aria-label="Forward one paragraph"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button></div></div><div id="seg" aria-hidden="true"></div></div>
+<button id="gd" hidden aria-label="Repeat the directions"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><span></span><em></em></button><button id="up" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><span></span><em></em></button>
+<div id="acts"><button id="skip" hidden>Skip this</button><button id="take" hidden>Take me here</button><button id="pocket" hidden>Pocket mode</button><button id="gdt" hidden>Directions off</button><button id="next">Next stop</button><button id="rand">Tell me a story</button><button id="speed">Speed 1×</button><a id="dir" href="#">Google Maps</a><a id="plan" href="#" hidden></a></div>
 <p id="note" role="status" hidden></p><div id="text"></div></section>
-<div id="list" hidden></div>
+<div id="list" hidden></div><div id="dark" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z"/></svg><p id="dk1"></p><p id="dk2"></p><p id="dk3">Touches are ignored. Hold anywhere for a second to come back.</p></div>
 </div></div>
 <script>
 {
-const VERSION=2;document.getElementById('ver').textContent='v'+VERSION;
+const VERSION=3;document.getElementById('ver').textContent='v'+VERSION;
 const S=[
 {
 "n": "Piazza Navona",
@@ -100,7 +123,8 @@ const S=[
 "In the middle is Bernini’s Fountain of the Four Rivers, from 1651. The rivers are the Danube, the Ganges, the Nile, and the Río de la Plata, one for each continent they knew about. The Nile covers his face, because nobody knew where he began.",
 "Bernini wasn’t supposed to get this job. The pope, Innocent the Tenth, disliked him. So a friend arranged for a silver model to be left in a room where the pope would walk past. He stood in front of it for half an hour, and said that the only way to resist Bernini is not to look at his work.",
 "The church opposite is by his great rival, Borromini. Guides love to say that the river gods are shielding themselves from it, in case it falls down. It’s a wonderful story, but the fountain was finished before the church was begun.",
-"The obelisk on top looks Egyptian, but it was made for Domitian, in Roman times. The hieroglyphs praise him, in rather clumsy Egyptian. And the pope paid for all of this by taxing bread, in a year of famine. Angry people stuck notes on the stones: we don’t want obelisks and fountains, we want bread."
+"The obelisk on top looks Egyptian, but it was made for Domitian, in Roman times. The hieroglyphs praise him, in rather clumsy Egyptian. And the pope paid for all of this by taxing bread, in a year of famine. Angry people stuck notes on the stones: we don’t want obelisks and fountains, we want bread.",
+"Until Epiphany, on the sixth of January, there’s a Christmas fair in this square. The star isn’t Father Christmas. It’s the Befana, an old woman on a broom. The three wise men asked her the way, and invited her to come with them. She said she had too much housework. Then she regretted it, and she’s been flying around every year since, leaving presents for every child, just in case it’s the right one."
 ]
 },
 {
@@ -127,6 +151,20 @@ const S=[
 "a": [
 "This battered lump was once a very fine Greek-style statue. Since about 1501 it’s had another career. Under the popes, criticising the government could get you killed. So people came at night and stuck anonymous poems on him. In the morning, everyone read them, and it was the statue who’d said it.",
 "He had friends around the city, other talking statues, and they’d answer one another. One pope wanted to throw him in the river. He was talked out of it with the argument that he’d croak even louder there, like a frog. People still leave him notes. It’s social media, with five hundred years of uptime."
+]
+},
+{
+"n": "Sant’Agostino and the muddy feet",
+"it": "Sant’Agostino, Caravaggio, Madonna dei Pellegrini, Madonna di Loreto",
+"px": 866.5,
+"py": 761.8,
+"rad": 24,
+"s": "Free. Usually shut in the middle of the day",
+"l": "First chapel on the left: another Caravaggio, for a coin.",
+"a": [
+"Just north of San Luigi there’s one more free Caravaggio. Two old pilgrims are kneeling at a door, and the Madonna has just come to open it, with her big child on her arm. She’s standing like a neighbour. The plaster’s coming off the wall.",
+"What people noticed in 1606 was the man’s feet. They’re filthy, and they’re right at your eye level. A rival said that the common people made a great fuss about it. But those were the people who came in here, after walking hundreds of miles. They’d never seen themselves in a painting before.",
+"The model for the Madonna was probably Lena, a friend of his who’d been in trouble with the police. He’d attacked a lawyer with a sword over her a few months earlier."
 ]
 },
 {
@@ -221,7 +259,7 @@ const S=[
 "n": "The Column of Marcus Aurelius",
 "it": "Piazza Colonna, Colonna di Marco Aurelio, Palazzo Chigi",
 "px": 1397.8,
-"py": 755.6,
+"py": 768.1,
 "rad": 32,
 "s": "Open square, on Via del Corso",
 "l": "Near the bottom, the bearded giant with water pouring off his arms.",
@@ -229,7 +267,22 @@ const S=[
 "This is the column of Marcus Aurelius, from about the year 190. It tells the story of his wars on the Danube, and it copies Trajan’s Column, which you’ll pass later. So you can compare them.",
 "The carving here is deeper and rougher. Heads are too big, eyes are wide, villages burn and women are dragged away by their hair. Trajan’s looks like a well-run project. This looks like a war. Some people see the confidence of the empire cracking in the seventy years between them.",
 "On the third turn, look for a strange giant with a beard, and rain streaming off his arms. The Roman army was surrounded and dying of thirst, when a storm suddenly saved them. Pagans gave the credit to Jupiter, or to an Egyptian magician. Christians said that it was the prayers of Christian soldiers. Everybody wanted that rain.",
-"The man himself was a philosopher, and hated all this. He writes that Asia and Europe are corners of the universe, and that everything now is a dot in eternity. Then he went back to work. The palace on the side of the square is the office of the prime minister."
+"The man himself was a philosopher, and hated all this. He writes that Asia and Europe are corners of the universe, and that everything now is a dot in eternity. Then he went back to work. The palace on the side of the square is the office of the prime minister.",
+"Look for the tiny slits in the stone. There’s a staircase inside, with around two hundred steps. In the Middle Ages, monks owned the column, and rented out the right to charge people for going up. So it was a tourist attraction a thousand years ago.",
+"The statue on top is Saint Paul. And the inscription below says that it’s the column of Antoninus Pius. It’s wrong. It was restored in 1589, and they mixed up the emperors. Nobody’s had the heart to correct it."
+]
+},
+{
+"n": "Galleria Alberto Sordi",
+"it": "Galleria Alberto Sordi, Galleria Colonna, shopping",
+"px": 1491.0,
+"py": 755.6,
+"rad": 20,
+"s": "Free to walk through",
+"l": "The stained glass ceiling.",
+"a": [
+"Across the road from Marcus Aurelius is a covered arcade from 1922, with a glass roof and mosaic floors. It’s named after Alberto Sordi, the comic actor who played every kind of Roman: coward, charmer, cheat, clerk. When he turned eighty, the city made him mayor for a day.",
+"Arcades like this were the great new idea of the nineteenth century. You could shop, be seen and stay dry. The philosopher Walter Benjamin spent thirteen years on an enormous, unfinished book about the ones in Paris. He thought that you could read the whole dream life of capitalism in their windows. You can test the theory in there. It also has toilets."
 ]
 },
 {
@@ -291,8 +344,8 @@ const S=[
 {
 "n": "The Porter, a talking fountain",
 "it": "Il Facchino, Via Lata",
-"px": 1505.0,
-"py": 1118.7,
+"px": 1517.1,
+"py": 1087.4,
 "rad": 20,
 "s": "Just off the Corso, in Via Lata",
 "l": "A man with a barrel, and a badly worn face.",
@@ -302,25 +355,39 @@ const S=[
 ]
 },
 {
+"n": "Santa Maria in Via Lata",
+"it": "Santa Maria in Via Lata, San Paolo, cripta",
+"px": 1546.9,
+"py": 1100.0,
+"rad": 16,
+"s": "Free. Hours vary",
+"l": "The church stands on top of a Roman warehouse.",
+"a": [
+"Under this church are the rooms of a Roman building, and there’s an old tradition that Saint Paul lived here for two years, chained to a guard. There are two or three other places in Rome that say the same. Saints move around a lot after they’ve died.",
+"Via Lata means Broad Street. It was the ancient name for this end of the Corso. Look at how narrow it is. That tells you something about the other streets."
+]
+},
+{
 "n": "Palazzo Doria Pamphilj",
 "it": "Galleria Doria Pamphilj, Velázquez, Innocenzo X",
 "px": 1551.6,
 "py": 1131.3,
-"rad": 28,
+"rad": 22,
 "s": "Courtyard view from the gate. The gallery needs a ticket",
 "l": "The size of it. One family still lives here.",
 "a": [
 "Behind this front is a palace with about a thousand rooms, and the family that owns it still lives in some of them. It has one of the best private art collections in the world.",
 "The star is a portrait of Pope Innocent the Tenth, by Velázquez. He’s the pope who taxed bread to pay for the fountain in Piazza Navona. He sits in red, suspicious and clever, looking as if he knows what you did. When he saw it, he’s supposed to have said: troppo vero. Too true.",
 "Francis Bacon was obsessed with that picture, and painted dozens of screaming versions of it. But when he came to Rome, he didn’t dare to go and see the real one.",
-"The family line nearly ended. The last prince was openly against Mussolini, and when Rome was occupied, he hid in Trastevere. His daughter Orietta, who inherited it all, married a British naval officer, and they adopted two children from England. Roman history is full of adoptions. Ask any emperor."
+"The family line nearly ended. The last prince was openly against Mussolini, and when Rome was occupied, he hid in Trastevere. His daughter Orietta, who inherited it all, married a British naval officer, and they adopted two children from England. Roman history is full of adoptions. Ask any emperor.",
+"The pope’s sister-in-law was the real power in the family. Olimpia Maidalchini decided who got to see him. People called her the Popess. When he was dying, she’s said to have taken two boxes of gold from under his bed. And when she was asked to pay for the coffin, she said that she was only a poor widow."
 ]
 },
 {
 "n": "Palazzo Bonaparte",
 "it": "Letizia Ramolino, Palazzo Bonaparte",
 "px": 1607.5,
-"py": 1287.8,
+"py": 1262.7,
 "rad": 24,
 "s": "On the corner of Piazza Venezia",
 "l": "The green covered balcony on the first floor, on the corner.",
@@ -330,11 +397,38 @@ const S=[
 ]
 },
 {
+"n": "Palazzo Venezia",
+"it": "Palazzo Venezia, balcone, Mussolini",
+"px": 1588.9,
+"py": 1319.1,
+"rad": 24,
+"s": "Seen from the square",
+"l": "The balcony, and the battlements that were never for fighting.",
+"a": [
+"Before it was Mussolini’s, this was the palace of a Venetian cardinal called Pietro Barbo. He became pope in 1464. He was so proud of his looks that he wanted to call himself Formosus, which means handsome. The cardinals talked him out of it. He settled for Paul.",
+"He’s the one who moved the carnival races to the Corso, and he watched the finish from up here. It’s said that he died of eating too much melon. For centuries after that, it was the embassy of Venice. That’s why there’s a winged lion around the corner, on the building across the square, which was put up to match.",
+"Mussolini’s office was the room with the map of the world, behind the balcony. It was about twenty metres long, with almost no furniture except for a desk in the far corner. So visitors had to walk the whole way, with him watching. It’s set design. He understood sight lines better than strategy."
+]
+},
+{
+"n": "Madama Lucrezia",
+"it": "Madama Lucrezia, Piazza San Marco, statua parlante, Iside",
+"px": 1554.4,
+"py": 1388.0,
+"rad": 20,
+"s": "In the corner of the little square beside Palazzo Venezia",
+"l": "A huge woman’s bust with almost no face.",
+"a": [
+"Here’s the only woman in the gang of talking statues. Madama Lucrezia is three metres tall, and probably began life as the goddess Isis, or one of her priestesses, in the temple near the Pantheon.",
+"She’s said to be named after a Lucrezia who was loved by the king of Naples, and came to Rome to ask the pope for his divorce. He said no. When the French republicans took over in 1799, the crowd pulled the statue down on its face. Next morning there was a note on her back: I can’t stand it any longer. Even lying down, she had the last word."
+]
+},
+{
 "n": "Piazza Venezia and the white monument",
 "it": "Vittoriano, Altare della Patria, Vittorio Emanuele, Mussolini, Palazzo Venezia",
 "px": 1630.8,
 "py": 1419.3,
-"rad": 60,
+"rad": 48,
 "s": "The steps and terraces are free",
 "l": "The balcony on the brown palace to the west. And how white the monument is, next to everything else.",
 "a": [
@@ -342,7 +436,9 @@ const S=[
 "The trouble is the marble. It’s from Brescia, and it’s bright white, while the rest of Rome is honey-coloured. It was also built on a hill full of holes. During the work they found the bones of a mammoth or ancient elephant, and some of it is still there, because they needed to get on.",
 "The king on the horse is bigger than he looks. Before it was put up, the workers had a dinner party inside the horse’s belly, and there’s a photograph to prove it. There were more than twenty of them, with vermouth.",
 "The brown palace at the side of the square was Mussolini’s office. The small balcony in the middle is where he shouted at the crowds, and declared war in 1940. He used to leave the light on at night, so that people would think he was still working.",
-"You can walk up the steps for free, past the eternal flame of the unknown soldier. There’s a terrace half way, with a good view, and a glass lift to the very top, which costs money."
+"You can walk up the steps for free, past the eternal flame of the unknown soldier. There’s a terrace half way, with a good view, and a glass lift to the very top, which costs money.",
+"Below your feet, another metro station is being dug, about eight floors deep. In 2025 they found blocks of flats from ancient Rome down there, homes for ordinary working people, with shops. Earlier they’d come across three lecture halls from the time of Hadrian, with marble steps on both sides for the audience, where people went to hear poets and philosophers. So there was a lecture theatre under the traffic lights.",
+"Until the nineteen seventies and after, there was a policeman here on a little round platform, directing the traffic with white gloves. He was so good that he was practically a conductor. Fellini and Sordi both borrowed him. At Christmas, drivers used to leave panettone and bottles at his feet."
 ]
 },
 {
@@ -372,23 +468,45 @@ const S=[
 "The bronze horseman is Marcus Aurelius, the philosopher emperor. This is a copy, and the real one is indoors. He’s the only bronze emperor on a horse to survive from ancient times. All the others were melted down. Christians spared this one because they thought he was Constantine. He was saved by a mistake.",
 "Marcus Aurelius wrote a private notebook while he was fighting on the Danube. It’s called the Meditations now. In the morning, he tells himself, you’ll meet people who are nosy, ungrateful and arrogant. And then he works out why he shouldn’t be angry with them. He was the most powerful man in the world, and he was giving himself pep talks.",
 "This was the holiest hill in Rome, with the great temple of Jupiter. Money was made next to the temple of Juno the Warner, Juno Moneta. So from the nickname of a goddess on this hill we get the words money and mint.",
-"Now the important bit. Walk around the side of the building at the back, to the left or right. There’s a terrace. It has the best free view in Rome."
+"Now the important bit. Walk around the side of the building at the back, to the left or right. There’s a terrace. It has the best free view in Rome.",
+"One night in about 390 BC, Gauls were climbing up this cliff in the dark. The dogs slept through it. The geese didn’t. They belonged to Juno, and had been spared although everybody was starving. They woke a man called Manlius, and he knocked the first one off. Every year after that, a goose was carried through Rome on a litter with cushions, and dogs were punished. Rome could hold a grudge for centuries.",
+"On this side there’s also the Tarpeian Rock, where traitors were thrown off. It’s named after Tarpeia, a girl who opened the gate to the enemy for what they wore on their left arms. She meant their gold bracelets. They also wore their shields on their left arms. So they gave her those, all at once."
 ]
 },
 {
 "n": "The view over the Forum",
 "it": "Foro Romano, Forum, terrazza, Arco di Settimio Severo, Curia",
-"px": 1756.6,
-"py": 1776.2,
-"rad": 34,
-"s": "Free, best from the terrace behind the city hall",
+"px": 1812.6,
+"py": 1744.9,
+"rad": 36,
+"s": "Free, from the end of Via di San Pietro in Carcere, or the terrace behind the city hall",
 "l": "Three columns on the left, eight on the right, and the Colosseum at the far end.",
 "a": [
 "There it is. This was the centre of the world for about five hundred years. At first it was a swamp between the hills. They drained it in about 600 BC, and the drain still works. It comes out in the Tiber.",
 "Right below you is the big arch of Septimius Severus. Look at the inscription. He put it up with his two sons, Caracalla and Geta. After he died, Caracalla had Geta murdered, in his mother’s arms, and had his name removed everywhere. You can still see, in the fourth line, where the letters were changed. Even the holes for the old ones are there.",
 "The plain, tall brick building is the Curia, where the senate met. It’s so complete because it became a church. The doors were taken away and are now on the Lateran basilica. The eight columns in front of you belonged to the temple of Saturn, where the treasury was. Every December, Saturnalia started there.",
 "Further on is a small, low roof, with nothing much to see. That’s where Caesar’s body was burned. The crowd got so carried away that they threw on benches, clothes and jewellery. People still leave flowers there. Every single day.",
-"After Rome fell, it was robbed for building stone, and the ground rose by metres. In the seventeen hundreds, it was known as the cow field. People painted it with goats among the columns. When Edward Gibbon sat near here, in 1764, and heard friars singing vespers in the ruins of the temple, he had the idea of writing about how it had all declined and fallen."
+"After Rome fell, it was robbed for building stone, and the ground rose by metres. In the seventeen hundreds, it was known as the cow field. People painted it with goats among the columns. When Edward Gibbon sat near here, in 1764, and heard friars singing vespers in the ruins of the temple, he had the idea of writing about how it had all declined and fallen.",
+"Look for a round stub of white temple with three columns, quite far down. That’s Vesta’s. Six priestesses kept a fire there for about a thousand years. If it went out, it was a national emergency. They lived next door, in something like a very grand boarding school.",
+"The single tall column standing by itself is the last thing ever put up in the Forum. It’s from the year 608, for an emperor of Constantinople called Phocas, who’d murdered his way to the throne. Nobody knows quite why Rome honoured him. Perhaps because he gave the pope the Pantheon.",
+"On the floor near the Curia is a patch of black stone. They already didn’t know what it was in Caesar’s time. Some said that it was the grave of Romulus. Under it there’s one of the oldest inscriptions in Latin, from about 550 BC. It can hardly be read, but it’s a curse on whoever damages the place. And one word is clear: recei, for the king.",
+"Cicero’s head and hands were nailed up on the speakers’ platform, just below the big arch. He’d made speeches against Mark Antony. They say that Antony’s wife, Fulvia, took the head on her lap, pulled out the tongue, and stuck her hairpins in it. There’s no better review of how dangerous his speeches were."
+]
+},
+{
+"n": "The Mamertine Prison",
+"it": "Carcere Mamertino, Tullianum, San Giuseppe dei Falegnami, Vercingetorige, Giugurta",
+"px": 1826.5,
+"py": 1694.8,
+"rad": 22,
+"s": "Outside is free. Inside needs a ticket",
+"l": "The low doorway, underneath a church.",
+"a": [
+"Under this church is the oldest prison in Rome. It was two rooms, one on top of the other. The lower one could only be reached through a hole in the floor. The Romans didn’t really use prison as a punishment. This was a waiting room, and you know for what.",
+"Jugurtha, king of Numidia, was thrown in here in 104 BC. He’s supposed to have shivered and said: by Hercules, your bath is cold. They let him starve. Vercingetorix, who’d united the Gauls against Caesar, was kept for about six years. Then he was taken out, shown to the crowd in Caesar’s triumph, and killed.",
+"The timing was part of the ritual. The general rode up the hill to thank Jupiter. He waited at the top until somebody brought him the news that the prisoner was dead. Then the party could start.",
+"Cicero had five of Catiline’s men strangled here in one evening, without a trial. He came out and said one word to the crowd: vixerunt. They have lived. It was the proudest day of his life, and later it got him exiled, because they were citizens, and he’d skipped the law.",
+"Christians believe that Saint Peter was held here too, and made a spring come up through the floor, to baptise his guards. There really is a spring. It’s probably older than the prison."
 ]
 },
 {
@@ -403,7 +521,22 @@ const S=[
 "This column is a war film. The emperor Trajan conquered Dacia, which is now Romania, and in the year 113 he put up this thing to show it. A carved strip winds round it twenty-three times, with more than two thousand five hundred figures. Trajan is in it about sixty times.",
 "There’s surprisingly little fighting. It’s mostly logistics: building camps, crossing rivers, chopping wood, giving speeches. Anyone who has worked backstage will recognise it. The show is ten per cent of the work. And near the end, the enemy king, Decebalus, is shown cutting his own throat, so as not to be captured.",
 "The column is hollow. There’s a spiral staircase of a hundred and eighty-five steps inside, cut out of solid marble. And the height isn’t random. The inscription says that it shows how high the hill was that they dug away, to make room for his forum. It’s a monument, and a measuring stick.",
-"Trajan’s ashes were put in the base, in a golden urn. They’re long gone. Since 1587, the man on top has been Saint Peter. And the lettering at the bottom is so beautiful that type designers still copy it. If you’ve ever seen a film poster in the font called Trajan, it’s from here."
+"Trajan’s ashes were put in the base, in a golden urn. They’re long gone. Since 1587, the man on top has been Saint Peter. And the lettering at the bottom is so beautiful that type designers still copy it. If you’ve ever seen a film poster in the font called Trajan, it’s from here.",
+"How did people see the top? There were two libraries, one on each side, one for Greek and one for Latin, with galleries. So you could go up with your scroll and look at it on the level. And it was painted. There were little metal swords and spears in the hands of the soldiers, and the holes are still there.",
+"The story of the war is almost all we have. Trajan wrote a book about it. Only five words have survived, quoted in a grammar book: inde Berzobim, deinde Aizi processimus. From there we marched to Berzobis, then to Aizi. Imagine that. You conquer a country and write your memoirs, and what’s left is the travel arrangements."
+]
+},
+{
+"n": "The twin churches by Trajan’s Column",
+"it": "Santa Maria di Loreto, Santissimo Nome di Maria",
+"px": 1807.9,
+"py": 1337.9,
+"rad": 20,
+"s": "Free. Hours vary",
+"l": "Two domes that look like twins. There are two hundred years between them.",
+"a": [
+"Two domed churches stand next to Trajan’s Column, like a matching pair. They aren’t. The one on the left is from the fifteen hundreds, and the one on the right from the seventeen thirties. The second architect was polite enough to match the first one.",
+"The older church belonged to the bakers’ guild. The little lantern on top of its dome is so odd and so full of curves that Romans called it the cricket cage. In Rome, nothing gets past the nickname department."
 ]
 },
 {
@@ -417,7 +550,21 @@ const S=[
 "a": [
 "That curve of red brick is often called the first shopping centre in the world. It’s from around the year 110, on several levels, with about a hundred and fifty rooms. In truth, many of them may have been offices. But it’s more fun to imagine the shops.",
 "Look at how clever it is. They had sliced off part of the hill, and this building is holding the rest of it up. It’s a retaining wall that you could rent space in. The architect was probably Apollodorus of Damascus, from Syria, who also did the column. He was the star architect of his time.",
-"There’s a sad end. They say that Apollodorus once told the young Hadrian to go away and draw his pumpkins, meaning his fancy domes. Then Hadrian became emperor. He asked Apollodorus for his opinion on a temple he’d designed. He got an honest answer. According to one historian, he had him banished, and then killed. So be careful when a boss asks for feedback."
+"There’s a sad end. They say that Apollodorus once told the young Hadrian to go away and draw his pumpkins, meaning his fancy domes. Then Hadrian became emperor. He asked Apollodorus for his opinion on a temple he’d designed. He got an honest answer. According to one historian, he had him banished, and then killed. So be careful when a boss asks for feedback.",
+"Next to it there’s a street that’s completely Roman, with its paving, its kerbs and its shopfronts. In the Middle Ages it was called Via Biberatica, which may be from the word for drinking. So that’s the place where the bars were."
+]
+},
+{
+"n": "Torre delle Milizie",
+"it": "Torre delle Milizie, torre di Nerone",
+"px": 2022.3,
+"py": 1381.7,
+"rad": 26,
+"s": "Seen from below",
+"l": "The big square tower behind the markets. It leans.",
+"a": [
+"The large brick tower up there is from about 1200. It leans, because of the earthquake of 1349, the same one that took a bite out of the Colosseum.",
+"For centuries, guides told tourists that this was where Nero stood and sang while Rome was burning. It was built more than eleven hundred years after the fire. But it was tall, it was there, and people wanted to see the place. If you remember one thing about tour guides, including this one, let it be that."
 ]
 },
 {
@@ -432,7 +579,8 @@ const S=[
 "This was the first of the emperors’ forums, though Caesar never was an emperor. The old Forum was too small, so he bought land next to it. Cicero helped with the deal, and mentions sixty million sesterces. It went on to cost a hundred million. Like most building projects.",
 "The three columns are from the temple of Venus, his ancestor, or so he claimed. Next to the goddess’s statue, he put a golden one of Cleopatra. She was his lover, and a foreign queen, and she was staying across the river at the time. His wife was in town too. Rome talked about nothing else.",
 "In front there was a statue of his favourite horse. It’s said to have had feet like human ones, with toes. Nobody else could ride it. I’m only telling you what Suetonius said.",
-"The bronze Caesar on the pavement is modern. On the fifteenth of March, someone always brings him flowers."
+"The bronze Caesar on the pavement is modern. On the fifteenth of March, someone always brings him flowers.",
+"On the evening before he was killed, Caesar was at dinner, and somebody asked what the best kind of death was. He didn’t even look up from the letters that he was signing. A sudden one, he said."
 ]
 },
 {
@@ -446,7 +594,23 @@ const S=[
 "a": [
 "Augustus promised this temple before the battle where he took revenge on Caesar’s killers. It’s to Mars the Avenger. Then he took forty years to finish it. People made jokes about how slow the architect was.",
 "When it opened, in 2 BC, it was a whole history lesson in marble. Down one side were statues of Romulus and the heroes of the Republic. Down the other, Aeneas and the Julius family. Both lines ended at Augustus, in a chariot in the middle. He didn’t say that he was king. He just arranged the past so that it pointed at him.",
-"The high wall at the back was there to keep out fire, and the sight of the slums. It’s also the reason why this corner has survived. For a while, there was a convent of nuns built on top of the temple."
+"The high wall at the back was there to keep out fire, and the sight of the slums. It’s also the reason why this corner has survived. For a while, there was a convent of nuns built on top of the temple.",
+"Augustus had terrible luck with his family. He picked out five or six heirs, one after another, and nearly all of them died young. He banished his only daughter Julia to an island for her affairs, and her daughter as well. He called them his three boils. Yet when he was old, he wore a thick vest and four tunics in winter, and was scared of thunder. I find that helpful when I look at the big wall."
+]
+},
+{
+"n": "Via dei Fori Imperiali",
+"it": "Foro di Augusto, Foro di Nerva, Foro di Cesare, Mussolini",
+"px": 1919.7,
+"py": 1625.9,
+"rad": 30,
+"s": "Free, from the pavement",
+"l": "The high grey wall behind the Forum of Augustus. It was a fire wall.",
+"a": [
+"This wide, straight road isn’t ancient. Mussolini opened it in 1932, so that his troops could march from his balcony to the Colosseum, with ruins as scenery. To build it, he flattened a whole neighbourhood, moved several thousand people to the edge of town, and buried most of the forums that he was supposed to be celebrating. Archaeologists had months, where they needed decades.",
+"On the left-hand side as you walk towards the Colosseum are the emperors’ forums. Each one built his own, next to the last, and bigger. Caesar’s is across the road. Then Augustus, with a huge wall behind it. It kept out fires from the Subura, the crowded slum on the other side, where Caesar had grown up.",
+"Augustus’s forum had an odd shape, because he couldn’t buy all the land. According to Suetonius, he didn’t dare to force the owners out. So that’s the corner where the most powerful man on earth lost an argument with his neighbours.",
+"A new metro line is being dug beneath you, and it’s one of the slowest and most expensive in the world. Every time they dig, they find something. In this city you don’t need a planning department. You need patience."
 ]
 },
 {
@@ -478,18 +642,32 @@ const S=[
 ]
 },
 {
-"n": "Via dei Fori Imperiali",
-"it": "Foro di Augusto, Foro di Nerva, Foro di Cesare, Mussolini",
-"px": 1919.7,
-"py": 1625.9,
-"rad": 30,
+"n": "The Temple of Peace",
+"it": "Foro della Pace, Tempio della Pace, Forma Urbis, menorah",
+"px": 2106.2,
+"py": 1776.2,
+"rad": 24,
 "s": "Free, from the pavement",
-"l": "The high grey wall behind the Forum of Augustus. It was a fire wall.",
+"l": "Pink granite columns standing in the grass.",
 "a": [
-"This wide, straight road isn’t ancient. Mussolini opened it in 1932, so that his troops could march from his balcony to the Colosseum, with ruins as scenery. To build it, he flattened a whole neighbourhood, moved several thousand people to the edge of town, and buried most of the forums that he was supposed to be celebrating. Archaeologists had months, where they needed decades.",
-"On the left-hand side as you walk towards the Colosseum are the emperors’ forums. Each one built his own, next to the last, and bigger. Caesar’s is across the road. Then Augustus, with a huge wall behind it. It kept out fires from the Subura, the crowded slum on the other side, where Caesar had grown up.",
-"Augustus’s forum had an odd shape, because he couldn’t buy all the land. According to Suetonius, he didn’t dare to force the owners out. So that’s the corner where the most powerful man on earth lost an argument with his neighbours.",
-"A new metro line is being dug beneath you, and it’s one of the slowest and most expensive in the world. Every time they dig, they find something. In this city you don’t need a planning department. You need patience."
+"These columns are from the Temple of Peace, built by Vespasian with what he’d taken from Jerusalem. The golden menorah and the silver trumpets from the Jewish temple were on show here, in a public garden with roses and water. Peace meant that the war was over, and we won.",
+"Much later, on one wall, they put up a map of the whole of Rome, cut in marble, eighteen metres wide. It showed every shop, staircase and courtyard. Only around a tenth of it has been found, in more than a thousand pieces. It’s the worst jigsaw in the world. Computer scientists from Stanford scanned it all and wrote programs to match the edges. They did find some new joins. Most of it is still unsolved.",
+"The wall with the holes for the map is still there. It’s now the outside of the church next door."
+]
+},
+{
+"n": "Santi Cosma e Damiano",
+"it": "Santi Cosma e Damiano, mosaico, Tempio di Romolo",
+"px": 2108.0,
+"py": 1851.3,
+"rad": 24,
+"s": "Free. Usually open about 10 to 1 and 3 to 6",
+"l": "The mosaic at the front. You’re strangely close to it.",
+"a": [
+"This is the easiest great thing on the whole road, and nearly everybody walks past. It’s free, and the door is right by the pavement. Inside is a mosaic from about the year 530. Christ is walking down towards you on red and blue clouds, like someone coming down a staircase at dawn.",
+"It feels too close, and it is. In 1632 they raised the floor by about seven metres, because the building was damp. So you’re floating in the middle of the old church, at the height where there used to be only air.",
+"Go to the back, and look through the glass. You’re looking down into a round Roman temple in the Forum. It’s got its original bronze doors, from about the year 307, and it’s said that the lock still works.",
+"Cosmas and Damian were twin doctors, who never took any money. Their most famous operation was a leg transplant, done in someone’s sleep. They’re the patron saints of surgeons. Before them, there was a temple to another pair of twins in the Forum, Castor and Pollux. Rome doesn’t throw away a good job description."
 ]
 },
 {
@@ -509,15 +687,17 @@ const S=[
 {
 "n": "The Basilica of Maxentius",
 "it": "Basilica di Massenzio, Costantino, Tempio di Venere e Roma",
-"px": 2208.7,
+"px": 2190.0,
 "py": 1882.6,
-"rad": 42,
+"rad": 34,
 "s": "Visible from the road",
 "l": "Three gigantic barrel vaults, open on one side.",
 "a": [
 "Those three enormous arches are only a side aisle. The main hall was once twice as wide and half as tall again, about thirty-five metres up. It was begun by Maxentius in 308, and finished by Constantine, the man who beat him and drowned him in the Tiber.",
 "At one end sat a statue of Constantine about twelve metres high. You can see the head, a foot and a pointing hand in the Capitoline Museums, and there’s a full-size reconstruction in the garden there, made in 2024 with the help of digital scans. It’s quite scary.",
-"Renaissance architects came here to learn how the Romans covered big spaces. Bramante is supposed to have said about his plan for Saint Peter’s, that he would put the dome of the Pantheon on top of this. In other words, the biggest church in the world is two Roman buildings, stacked."
+"Renaissance architects came here to learn how the Romans covered big spaces. Bramante is supposed to have said about his plan for Saint Peter’s, that he would put the dome of the Pantheon on top of this. In other words, the biggest church in the world is two Roman buildings, stacked.",
+"A huge statue of Constantine used to sit in here, about twelve metres high. The head, a hand and a foot are in the courtyard of the museum on the Capitoline. The hand’s pointing up, and everyone takes a photograph with it. In 2024, a team scanned all the pieces and built the whole thing again, full size, in resin and marble powder. It’s in a garden on the Capitoline.",
+"In the 1960 Olympics, the wrestling was held in here. The marathon started at the Capitoline and finished in the dark, by torchlight, at the Arch of Constantine. It was won by Abebe Bikila of Ethiopia, running barefoot. He had passed an obelisk that Mussolini’s army had stolen from his country. He knew just where it was. He’d planned to make his move there."
 ]
 },
 {
@@ -525,7 +705,7 @@ const S=[
 "it": "Mappe, Impero romano",
 "px": 2241.3,
 "py": 1913.9,
-"rad": 20,
+"rad": 16,
 "s": "On the wall of the Basilica of Maxentius",
 "l": "Four maps, and the faint space where a fifth one used to be.",
 "a": [
@@ -535,11 +715,39 @@ const S=[
 ]
 },
 {
+"n": "Santa Francesca Romana",
+"it": "Santa Francesca Romana, Santa Maria Nova, Simon Mago",
+"px": 2236.6,
+"py": 1989.1,
+"rad": 22,
+"s": "Seen from the road. The church is often shut",
+"l": "The tall brick bell tower behind the ruins.",
+"a": [
+"That bell tower belongs to a church that was built into the temple of Venus and Rome. Inside is a stone with two dents in it. The story is that they’re from Saint Peter’s knees.",
+"There was a magician in Rome called Simon, who said that he could fly. To prove it, he took off over the Forum in front of Nero. Peter knelt down and prayed so hard that he left marks in the stone, and Simon fell out of the sky.",
+"Francesca herself is the patron saint of drivers, because an angel with a lamp used to light her way. Every year, around the ninth of March, Romans bring their cars here to be blessed. If you’ve seen the traffic, you’ll understand."
+]
+},
+{
+"n": "Belvedere Cederna",
+"it": "Belvedere Antonio Cederna, terrazza, Velia, vista",
+"px": 2306.6,
+"py": 1964.0,
+"rad": 24,
+"s": "Free terrace, reopened in February 2026",
+"l": "The Colosseum on one side, and the Forum on the other.",
+"a": [
+"There’s a terrace here which is one of the best free views in Rome. It was shut for more than twelve years because of the metro works, and only opened again in February 2026. So many guidebooks don’t know about it.",
+"It’s named after Antonio Cederna, a journalist who spent forty years being furious about what people were doing to this city. He wanted to take away the whole road, join up the forums again and make one enormous park, from here to the Appian Way. He didn’t get it. But on Sundays there aren’t any cars on this road, and that’s partly because of him.",
+"You’re standing on what’s left of the Velia, the hill that Mussolini cut through. So this view exists because of one man who didn’t care about ruins, and it’s named after one who cared about almost nothing else."
+]
+},
+{
 "n": "The Temple of Venus and Rome",
 "it": "Tempio di Venere e Roma, Adriano, Santa Francesca Romana",
 "px": 2320.5,
 "py": 2014.1,
-"rad": 32,
+"rad": 24,
 "s": "Best seen from the Colosseum side",
 "l": "Two niches, back to back. One for love, and one for the city.",
 "a": [
@@ -553,7 +761,7 @@ const S=[
 "it": "Metro C, Colosseo Fori Imperiali, stazione museo",
 "px": 2413.7,
 "py": 1939.0,
-"rad": 26,
+"rad": 20,
 "s": "The station displays may need a metro ticket",
 "l": "A metro station that’s also a museum.",
 "a": [
@@ -565,8 +773,8 @@ const S=[
 {
 "n": "The Colossus that gave the Colosseum its name",
 "it": "Colosso di Nerone, Domus Aurea, Meta Sudans",
-"px": 2432.4,
-"py": 2026.6,
+"px": 2451.0,
+"py": 2007.8,
 "rad": 26,
 "s": "An outline on the ground",
 "l": "A raised square with trees or grass in it. There used to be a giant there.",
@@ -581,7 +789,7 @@ const S=[
 "it": "Colosseo, Anfiteatro Flavio, Colosseum",
 "px": 2537.7,
 "py": 2094.2,
-"rad": 95,
+"rad": 80,
 "s": "Walk all the way around, free",
 "l": "The numbers over the arches. They’re seat entrances.",
 "a": [
@@ -591,7 +799,10 @@ const S=[
 "At the very top are square holes and brackets for two hundred and forty wooden masts. They held an enormous awning. It was so difficult to handle that they used sailors from the navy. So yes, it had a professional rigging crew. Under the floor were lifts and trapdoors, worked by hand, that could bring up a lion or a whole piece of scenery in the middle of a show.",
 "A normal day had animal hunts in the morning, executions at lunchtime, and gladiators in the afternoon. The philosopher Seneca once dropped in at lunchtime, hoping for something light. He was horrified. He said that he went home more cruel and less human, because he’d been among humans. Nearly nobody else complained.",
 "Were Christians thrown to the lions here? It’s less certain than people think. There’s plenty of evidence that Christians were killed in Rome, but very little that links it to this building. The pope declared it a holy place in the eighteenth century, and that helped to save it.",
-"Why is half of it missing? Earthquakes, mostly, above all in 1349. And then the fallen stone was carted off for other buildings, including Saint Peter’s. All those holes in the walls are where people dug out the iron clamps. It’s been a fortress, a quarry, a garden, and flats. In the nineteenth century, a botanist counted four hundred and twenty kinds of plants growing on it, some of them found nowhere else in Europe. They may have come in with the animals."
+"Why is half of it missing? Earthquakes, mostly, above all in 1349. And then the fallen stone was carted off for other buildings, including Saint Peter’s. All those holes in the walls are where people dug out the iron clamps. It’s been a fortress, a quarry, a garden, and flats. In the nineteenth century, a botanist counted four hundred and twenty kinds of plants growing on it, some of them found nowhere else in Europe. They may have come in with the animals.",
+"There’s a cross inside the arena, and there are small ones on the walls. In the eighteenth century it was full of chapels, and there was a hermit living in it. Byron came at night, and so did every traveller after him. Moonlight in the Colosseum was the thing to do. Henry James has a girl catch a fatal fever from it. It was malaria, and it was quite a real risk.",
+"When it opened in the year 80, the games lasted for a hundred days. They say that nine thousand animals were killed. Some writers claim that the arena was flooded for sea battles. It’s possible, in the early days, before the cellars were dug. Nobody is quite sure where they’d have put the water.",
+"Now they light it up in gold when a country abolishes the death penalty, or when somebody’s sentence is cancelled. It started in 1999. It’s a good use for this particular building."
 ]
 },
 {
@@ -605,7 +816,38 @@ const S=[
 "a": [
 "This arch was finished in the year 315, for Constantine’s victory over Maxentius. And it’s a collage. The best carvings were taken from monuments of Trajan, Hadrian and Marcus Aurelius, and the faces were re-cut to look like Constantine.",
 "Compare the elegant round hunting scenes with the narrow strip just below. It shows stiff little people with big heads, all lined up, like a child’s drawing. Two hundred years lie between them. People have argued for centuries about whether art had got worse, or whether it had begun to want something else. Not beauty, but a clear message. In that strip you can already see the Middle Ages coming.",
-"The inscription says that he won by the prompting of a divinity. Which one? It doesn’t say. Half of his audience was pagan, half was starting not to be. It’s one of the most careful bits of vagueness in the history of politics."
+"The inscription says that he won by the prompting of a divinity. Which one? It doesn’t say. Half of his audience was pagan, half was starting not to be. It’s one of the most careful bits of vagueness in the history of politics.",
+"Constantine had won the battle at the Milvian Bridge, north of here. Before it, he’s said to have had a vision of a sign in the sky and the words: in this, conquer. Maxentius had cut the real bridge and built one out of boats. It broke under his own retreating army, and he drowned in his armour. Around a year later, Christianity was legal. You could say that the next seventeen centuries hung on a badly designed bridge."
+]
+},
+{
+"n": "The Arch of Titus",
+"it": "Arco di Tito, Via Sacra, menorah",
+"px": 2264.6,
+"py": 2051.7,
+"rad": 26,
+"s": "Inside the ticketed area. You can see it up the slope",
+"l": "One single arch on the rise, between the Colosseum and the Forum.",
+"a": [
+"Up the slope, behind the fence, is a single arch. It was put up in about the year 81 for the emperor Titus, by his brother. Inside is one of the most important carvings in history. It shows Roman soldiers carrying the treasures of the Temple in Jerusalem: the trumpets, the table, and the menorah with its seven branches.",
+"It’s the only picture of that menorah made by people who’d seen it. When the state of Israel chose its emblem in 1949, it used the one on this arch. For centuries, by custom, Jews in Rome wouldn’t walk underneath it. In 1947, when the United Nations voted for a Jewish state, the community came here and walked through it the other way.",
+"On the ceiling, Titus is being carried up to heaven by an eagle. Only two years earlier, when his father was dying, he’d made a joke of it: oh dear, I think I’m becoming a god.",
+"Nearly every triumphal arch in the world is a copy of this one, including the huge one in Paris."
+]
+},
+{
+"n": "The south side of the Colosseum",
+"it": "Colosseo, lato sud, arena, hypogeum, ipogeo",
+"px": 2572.2,
+"py": 2151.8,
+"rad": 30,
+"s": "Free",
+"l": "You can look in through the arches and see the cellars.",
+"a": [
+"On this side the outer wall has gone, so you’re looking at the inside of the building. Put your face near one of the arches, and you can see right across to the walls of the cellars. All of that was once covered by a wooden floor with sand on it. The Latin for sand is arena.",
+"Now the good part. A German architect, Heinz-Jürgen Beste, spent years down there from 1996 on, drawing the walls stone by stone, by hand. He noticed patterns in the grooves and holes, and worked out that they were from machinery: ramps, winches, and about two dozen lifts for the animals. Each one was turned by up to eight men. If every lift went at once, it took more than two hundred people.",
+"So imagine the cue. It’s pitch dark, hot, lit by oil lamps. There’s a crowd of fifty thousand overhead, and lions, and no radio. Somebody had to call that show. They probably did it with drums, or horns, or shouting. We don’t know that person’s name. I’d like to.",
+"In 2015, a television crew rebuilt one of the lifts, and sent up a wolf. It was the first time in about fifteen hundred years that a wild animal had come up through that floor. It was given a biscuit."
 ]
 },
 {
@@ -619,6 +861,165 @@ const S=[
 "a": [
 "Just past the Colosseum, look down over the railings. You’ll see half of a little arena, surrounded by cells. It’s the Ludus Magnus, the biggest gladiator school in Rome. They lived here, ate their barley here and trained with wooden swords. There was even seating, so fans could watch the practice.",
 "A tunnel led straight into the Colosseum. So they could go to work without going outside. The other half of the arena is under the block of flats behind it. Imagine the cellar."
+]
+},
+{
+"n": "The Oppian Hill and Nero’s Golden House",
+"it": "Colle Oppio, Domus Aurea, Nerone, grottesche, parco",
+"px": 2702.7,
+"py": 1920.2,
+"rad": 34,
+"s": "The park is free. The underground rooms need a ticket",
+"l": "Grass, pine trees, and nothing to tell you what’s underneath.",
+"a": [
+"You’re walking on the roof of a palace. Nero’s Golden House is under this park. After he died, they took the marble and the ivory, filled the rooms with earth, and built public baths on top. That kept it perfectly.",
+"About 1480, a young man fell through a hole in the hillside, and landed in what he thought was a painted cave. Soon every artist in Rome was being lowered in on a rope: Raphael, Pinturicchio, perhaps Michelangelo. They scratched their names on the ceilings. They copied the strange little monsters and plants on the walls. Since they’d found them in a cave, a grotto, they called the style grotesque. That’s where the word comes from.",
+"It was a rather good trick for a hated emperor. He was wiped out for fourteen hundred years, and then set the fashion for the whole Renaissance."
+]
+},
+{
+"n": "San Pietro in Vincoli, and Michelangelo’s Moses",
+"it": "San Pietro in Vincoli, Mosè, Michelangelo, Giulio II",
+"px": 2600.2,
+"py": 1644.7,
+"rad": 28,
+"s": "Free. Shut from about 12:30 to 3",
+"l": "His right knee, his beard, and the horns.",
+"a": [
+"Up the hill from the Colosseum, in a church that looks like nothing, is Michelangelo’s Moses. It’s free, and you can get within a few metres of it. He’s sitting, but he’s about to stand up. Look at the arm and the foot.",
+"The horns are a translation problem. In Hebrew, when Moses came down from the mountain, his face was shining. The word for shining is very close to the word for horned. Saint Jerome went with horns, and for a thousand years artists did what the Latin said.",
+"It was meant to be a tiny part of something. Pope Julius the Second wanted a tomb as big as a house, with forty statues, in the middle of Saint Peter’s. Then he got distracted by other plans, and sent Michelangelo to paint a ceiling instead. The contract was rewritten again and again for forty years. Michelangelo called it the tragedy of the tomb. Julius isn’t even in it.",
+"Freud came to see this statue every day for three weeks. He wrote an essay about it. Most people think that Moses is about to leap up in a rage. Freud decided that it’s the opposite. He’s just stopped himself. It’s a portrait of somebody mastering his own anger.",
+"They say that when it was finished, Michelangelo hit the knee with a hammer and shouted: why don’t you speak? It almost certainly isn’t true. But people do look for the mark."
+]
+},
+{
+"n": "Monti, the old slum",
+"it": "Monti, Piazza della Madonna dei Monti, Suburra, aperitivo",
+"px": 2376.5,
+"py": 1506.9,
+"rad": 38,
+"s": "A neighbourhood. Good for lunch or a drink",
+"l": "The steps of the fountain, and everybody sitting on them.",
+"a": [
+"This is the best place near the Colosseum to sit down. Behind the big fire wall of Augustus was the Subura, the most crowded part of ancient Rome. It was noisy, poor and dangerous, full of tall blocks of flats, barbers, cooks, thieves and brothels. Julius Caesar’s family lived here, which was a bit embarrassing for people who said that they were descended from Venus.",
+"It’s still a neighbourhood, though now it’s wine bars, vintage clothes and workshops. People sit around the fountain in the evening with a drink. Keep away from any restaurant with photographs on the menu, or a man outside telling you to come in. That’s true of everywhere within sight of the Colosseum."
+]
+},
+{
+"n": "The view over the Circus Maximus",
+"it": "Circo Massimo",
+"px": 1789.3,
+"py": 2408.6,
+"rad": 34,
+"s": "Free",
+"l": "A very long, empty field. Imagine two hundred thousand people.",
+"a": [
+"It looks like a dull park, and it’s the biggest stadium ever built. The Circus Maximus held perhaps a hundred and fifty thousand people, maybe more. That’s three Colosseums. Chariot races were the real passion of Rome, and gladiators came second.",
+"Four teams: reds, whites, blues and greens. People were born into them. Fans buried curse tablets, asking demons to break the legs of the other side’s horses. When one famous driver for the Reds was cremated, a fan threw himself on the fire.",
+"The best of them was Diocles, from what’s now Portugal. He drove for twenty-four years, and won one thousand four hundred and sixty-two races. The prize money on his monument comes to nearly thirty-six million sesterces. Somebody has worked out that it makes him the best-paid sportsman in history. He retired at forty-two, in one piece. That was the real miracle."
+]
+},
+{
+"n": "The cattle market temples and the Mouth of Truth",
+"it": "Foro Boario, Tempio di Ercole, Tempio di Portuno, Bocca della Verità, Santa Maria in Cosmedin",
+"px": 1500.3,
+"py": 2314.6,
+"rad": 42,
+"s": "Temples free from outside. The mouth has a queue",
+"l": "The round temple. It’s the oldest marble building still standing in Rome.",
+"a": [
+"Two small temples stand in the grass by the river, nearly complete, and hardly anyone looks at them. They’re from before the emperors. The rectangular one was for Portunus, the god of harbours and keys. The round one is for Hercules, and it’s the oldest marble building in Rome that’s still up. Someone made a fortune in oil, and said thank you.",
+"This was the cattle market, by the first port. Long before there was a city, traders crossed here, because of the island. It’s really why Rome is where it is. Not the seven hills. A place to get cows over a river.",
+"Across the road, the queue is for the Mouth of Truth. If you don’t want to wait, you can see it through the railings. And then go inside the church, which the queue usually ignores. It’s eleven hundred years old, calm, and it has the skull of Saint Valentine, with flowers on it."
+]
+},
+{
+"n": "The Theatre of Marcellus",
+"it": "Teatro di Marcello",
+"px": 1388.5,
+"py": 1870.1,
+"rad": 34,
+"s": "Free path alongside it",
+"l": "A theatre, with a palace sitting on top of it.",
+"a": [
+"This is the oldest big theatre that you can still see in Rome. It held perhaps fifteen thousand people. Caesar cleared the ground, and Augustus finished it. At the opening, the story goes, Augustus’s own chair collapsed and he fell flat on his back in front of everybody.",
+"Before this, Rome was suspicious of theatres. For a long time they weren’t allowed to be permanent. A stone one was even pulled down half built, because sitting down to watch Greek plays was thought to be bad for people. So they built enormous wooden ones, and took them away again after the show. One had three hundred and sixty columns, three thousand statues, and stood for a few weeks. That’s a get-out.",
+"Pompey found the loophole. He built a stone theatre with a temple at the top of the seats, and said that it was a temple with rather a lot of steps.",
+"Look at the arches: plain columns at the bottom, scrolls above. The Colosseum copied it. And the flats on top belonged to the Orsini family, among others. People live up there now."
+]
+},
+{
+"n": "Portico d’Ottavia and the Ghetto",
+"it": "Portico d’Ottavia, Ghetto, pescheria, Sinagoga, carciofi",
+"px": 1258.0,
+"py": 1813.7,
+"rad": 38,
+"s": "Free",
+"l": "The marble plaque about fish, and the small brass stones in the pavement.",
+"a": [
+"This gateway is from the time of Augustus, who named it after his sister Octavia. She’d been married to Mark Antony, who left her for Cleopatra. After they both died, she brought up their children along with her own. She may be the nicest person in the whole story.",
+"In the Middle Ages it was the fish market. There’s a marble plaque on the right, in Latin. It says that if your fish is longer than this, the head belongs to the city magistrates, up to the first fins. It’s the best bit for soup.",
+"Jews have lived in Rome for more than two thousand years. They were here before the Christians were. In 1555, Pope Paul the Fourth locked them into a few streets by the river that flooded every winter, with gates that were shut at night. It lasted, on and off, until 1870.",
+"On the sixteenth of October 1943, a Saturday, at dawn, German police surrounded these streets. More than a thousand people were sent to Auschwitz. Sixteen came back. The square in front of you is named after that date. Look down in front of the doorways for small brass stones. Each one has a name.",
+"People stayed, and it’s still a Jewish neighbourhood. If you’re hungry, order carciofi alla giudia. It’s a whole artichoke, fried until it opens like a flower. Winter is when they start to be good."
+]
+},
+{
+"n": "Tiber Island",
+"it": "Isola Tiberina, San Bartolomeo, Ponte Fabricio, Ponte Rotto",
+"px": 1174.1,
+"py": 2014.1,
+"rad": 55,
+"s": "Free",
+"l": "The bridge on the city side. It was built in 62 BC.",
+"a": [
+"It’s an island shaped like a ship, and the Romans noticed, so they gave it a marble bow and stern. You can still find a bit of the hull, with a snake carved on it, down at the water by the downstream end.",
+"The snake’s the point. In 293 BC there was a plague. They sent to Greece for the god of medicine, who came in the form of a snake. As the boat came up the river, it slid off and swam to the island. So they built him a temple here, and the sick came to sleep in it. There’s still a hospital on the island. That’s about two thousand three hundred years in the same line of business.",
+"That hospital did something wonderful in 1943. Doctors hid Jews and others in a ward for a terrible infectious illness called Syndrome K. It didn’t exist. The soldiers who came to search heard the coughing, and stayed out.",
+"The bridge to the city side, Ponte Fabricio, is the oldest in Rome that’s still in use. It’s more than two thousand years old, and it has the builder’s name on it, like a guarantee. Nobody has needed to claim."
+]
+},
+{
+"n": "The Turtle Fountain",
+"it": "Fontana delle Tartarughe, Piazza Mattei",
+"px": 1166.6,
+"py": 1632.2,
+"rad": 24,
+"s": "Free",
+"l": "The boys are pushing the turtles up to drink.",
+"a": [
+"Four bronze boys are giving four turtles a push up into the water. It’s one of the sweetest things in Rome. The boys are from the fifteen eighties. The turtles were added about seventy years later, perhaps by Bernini. These are copies, because people kept stealing them.",
+"The story goes that a young Duke Mattei gambled away his fortune, and his fiancée’s father called off the wedding. So he had the fountain put up in one night, outside the man’s window, and said: look what a penniless Mattei can do in a few hours. He got the girl. Then he had the window bricked up, so that no one else would ever see that view. There’s a bricked-up window. The dates don’t work at all."
+]
+},
+{
+"n": "Largo di Torre Argentina",
+"it": "Largo Argentina, Giulio Cesare, gatti, Curia di Pompeo",
+"px": 1108.8,
+"py": 1444.3,
+"rad": 48,
+"s": "See it all from the railings, free",
+"l": "The brick and stone ruins on the far western side, behind the round temple. That’s where Caesar died.",
+"a": [
+"Four temples in a pit, and some of the oldest in Rome. The earliest goes back to about 300 BC. They were found in the nineteen twenties, when somebody was about to put up an office block.",
+"But you’re here for a murder. Behind the temples, under the street on the western side, is a bit of the meeting hall of Pompey. On the fifteenth of March, 44 BC, the senate met there, because its usual building was being repaired. Julius Caesar came in and sat down. About sixty men were in on the plan. He was stabbed twenty-three times. A doctor who examined the body said that only one wound was fatal.",
+"He fell at the foot of a statue of Pompey, the rival that he had beaten. He almost certainly didn’t say, et tu, Brute. That’s Shakespeare. One ancient writer says that he spoke to Brutus in Greek: you too, my child? Others say that he said nothing, and pulled his toga over his face.",
+"Now it belongs to the cats. There’s a shelter down there, run by volunteers, for around a hundred strays. So the place where the Roman Republic ended is mostly used for lying in the sun.",
+"Caesar wasn’t killed in the Forum. It was here, at the western edge of the pit, in a hall attached to Pompey’s theatre, because the senate house was being rebuilt. He had been warned by a soothsayer, by his wife’s dream, and by a note with all the names on it. It was handed to him on the way in. He was carrying it when he died. He hadn’t had time to read it."
+]
+},
+{
+"n": "The Gesù",
+"it": "Chiesa del Gesù, gesuiti, Ignazio",
+"px": 1371.7,
+"py": 1376.7,
+"rad": 28,
+"s": "Free. Usually shut in the middle of the day",
+"l": "The ceiling. Painted figures climb out of the frame and throw shadows.",
+"a": [
+"This is the mother church of the Jesuits, and its front was copied all over the world, from Mexico to Macau. It’s plain outside and mad inside. The ceiling is the best trick in Rome. The sky seems to open, and bodies spill over the frame, partly painted and partly in plaster, with painted shadows on the real gold.",
+"Saint Ignatius is buried here, in a tomb that’s covered with lapis lazuli. He and his friends ran their order from rooms next door. It’s from this network that Matteo Ricci set off for China, and that men went out to Japan, India and Brazil. Each of them wrote letters back. For a while it was the best information system on the planet."
 ]
 },
 {
@@ -637,31 +1038,32 @@ const S=[
 ]
 },
 {
-"n": "Largo di Torre Argentina",
-"it": "Largo Argentina, Giulio Cesare, gatti, Curia di Pompeo",
-"px": 1108.8,
-"py": 1419.3,
-"rad": 48,
-"s": "See it all from the railings, free",
-"l": "The brick and stone ruins on the far western side, behind the round temple. That’s where Caesar died.",
+"n": "Campo de’ Fiori",
+"it": "Campo de’ Fiori, Giordano Bruno, mercato, Teatro di Pompeo",
+"px": 666.1,
+"py": 1413.0,
+"rad": 42,
+"s": "Open square. Market until early afternoon, not Sundays",
+"l": "The man in the hood. He’s facing the Vatican.",
 "a": [
-"Four temples in a pit, and some of the oldest in Rome. The earliest goes back to about 300 BC. They were found in the nineteen twenties, when somebody was about to put up an office block.",
-"But you’re here for a murder. Behind the temples, under the street on the western side, is a bit of the meeting hall of Pompey. On the fifteenth of March, 44 BC, the senate met there, because its usual building was being repaired. Julius Caesar came in and sat down. About sixty men were in on the plan. He was stabbed twenty-three times. A doctor who examined the body said that only one wound was fatal.",
-"He fell at the foot of a statue of Pompey, the rival that he had beaten. He almost certainly didn’t say, et tu, Brute. That’s Shakespeare. One ancient writer says that he spoke to Brutus in Greek: you too, my child? Others say that he said nothing, and pulled his toga over his face.",
-"Now it belongs to the cats. There’s a shelter down there, run by volunteers, for around a hundred strays. So the place where the Roman Republic ended is mostly used for lying in the sun."
+"The hooded figure is Giordano Bruno, and this is where he was burned alive, on the seventeenth of February 1600. He was a friar from near Naples who’d wandered over Europe, teaching the art of memory. He’d been in Oxford, where the professors were rude to him, and he was ruder about them in print.",
+"He said that the universe has no centre and no edge, and that the stars are other suns with their own worlds, and maybe life. He also denied a good many central beliefs, and it was mostly that which killed him. The trial took seven years. When he was sentenced, he said to the judges: perhaps you’re more afraid to pass this than I am to receive it.",
+"The statue went up in 1889, paid for by students and freethinkers from all over the world. The pope of the day spent it fasting. The sculptor put him with his face to the Vatican, and quite a lot of shadow under that hood.",
+"Around the corner, the streets curve in a strange way. The houses are standing on the seats of Pompey’s theatre, the first stone one in Rome. You can eat dinner in its foundations."
 ]
 },
 {
-"n": "The Gesù",
-"it": "Chiesa del Gesù, gesuiti, Ignazio",
-"px": 1371.7,
-"py": 1376.7,
-"rad": 28,
-"s": "Free. Usually shut in the middle of the day",
-"l": "The ceiling. Painted figures climb out of the frame and throw shadows.",
+"n": "Palazzo Farnese",
+"it": "Palazzo Farnese, ambasciata di Francia, Michelangelo",
+"px": 586.9,
+"py": 1500.7,
+"rad": 30,
+"s": "Seen from the square. It’s the French embassy",
+"l": "The top floor and the deep cornice. That’s Michelangelo.",
 "a": [
-"This is the mother church of the Jesuits, and its front was copied all over the world, from Mexico to Macau. It’s plain outside and mad inside. The ceiling is the best trick in Rome. The sky seems to open, and bodies spill over the frame, partly painted and partly in plaster, with painted shadows on the real gold.",
-"Saint Ignatius is buried here, in a tomb that’s covered with lapis lazuli. He and his friends ran their order from rooms next door. It’s from this network that Matteo Ricci set off for China, and that men went out to Japan, India and Brazil. Each of them wrote letters back. For a while it was the best information system on the planet."
+"This is probably the grandest Renaissance palace in Rome. The story is that Michelangelo hung a wooden model of the cornice up there first, full size, to see if it worked from the ground. It’s a mock-up on site, the sort of thing any designer should do.",
+"It’s the French embassy. They rent it from Italy for a symbolic one euro, for ninety-nine years, and Italy gets its embassy in Paris for the same. The second act of Tosca is set in there, so this is where the chief of police has his supper, and gets stabbed.",
+"The two fountains are made from giant granite bathtubs, out of the Baths of Caracalla."
 ]
 },
 {
@@ -675,7 +1077,22 @@ const S=[
 "a": [
 "The name probably means three roads. It marks the end of an aqueduct built by Agrippa in 19 BC, the same Agrippa whose name is on the Pantheon. Most of the pipe is underground, so it never quite stopped working. The water in front of you has come along a Roman route.",
 "The fountain is from 1762, by Nicola Salvi, who won the job after losing a competition. He worked on it for the rest of his life, and it ruined his health. Look on the right-hand side for a big stone vase. They say that a barber with a shop there kept criticising the work, so Salvi put it up to block his view.",
-"Throw a coin with your right hand over your left shoulder, and you’ll return to Rome. More than a million euros a year goes in. It’s collected and given to a charity. One man used to fish it out at night with a magnet. He did it for decades, and he was quite a local celebrity."
+"Throw a coin with your right hand over your left shoulder, and you’ll return to Rome. More than a million euros a year goes in. It’s collected and given to a charity. One man used to fish it out at night with a magnet. He did it for decades, and he was quite a local celebrity.",
+"Since February 2026, tourists have had to pay two euros to go down to the edge of the basin in the daytime and the evening. Looking from the street above is free. The money goes towards looking after the fountain, and the museums."
+]
+},
+{
+"n": "The Spanish Steps",
+"it": "Scalinata di Trinità dei Monti, Piazza di Spagna, Barcaccia, Keats",
+"px": 1630.8,
+"py": 129.5,
+"rad": 42,
+"s": "Free. You’re not allowed to sit on them",
+"l": "The pink house on the right. Keats died in it.",
+"a": [
+"They’re called the Spanish Steps, the French paid for them, an Italian designed them, and the British took over the area. There are a hundred and thirty-five or so, from 1725. Since 2019 you can be fined for sitting on them.",
+"The house on the right is where John Keats died in February 1821, at the age of twenty-five. He’d come for his lungs. He could hear the fountain from his bed. He asked for no name on his grave, and it’s in the Protestant cemetery here. He was sure he’d failed.",
+"The fountain at the bottom is a leaky boat, by Bernini’s father, maybe with help from the son. They say that a flood in 1598 left a real boat here. The low shape is a technical fix. The water pressure’s terrible at this spot, so a tall jet wouldn’t work. A sinking boat doesn’t need one."
 ]
 },
 {
@@ -700,6 +1117,8 @@ const gmap=(x,y)=>`https://www.google.com/maps/dir/?api=1&destination=${ll(x,y).
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 /* version 2 renumbered the stops: move what was already heard to the new numbers */
 if(get('rm-v',1)<2){const M={"0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 37, "8": 38, "9": 39, "10": 17, "11": 21, "12": 22, "13": 19, "14": 20, "15": 27, "16": 29, "17": 34, "18": 35, "19": 40, "20": 41};const h=get('rm-heard',null),p=get('rm-part',null),a=get('rm-at',null);if(h)put('rm-heard',h.map(k=>M[k]??k));if(p)put('rm-part',Object.fromEntries(Object.entries(p).map(([k,v])=>[M[k]??k,v])));if(a!=null)put('rm-at',M[a]??a);put('rm-v',2)}
+/* version 3: renumbered again, and some stops you've heard have new paragraphs */
+if(get('rm-v',1)<3){const M={"0": 0, "1": 1, "2": 2, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9, "9": 10, "10": 12, "11": 13, "12": 14, "13": 15, "14": 16, "15": 18, "16": 19, "17": 22, "18": 23, "19": 24, "20": 25, "21": 27, "22": 29, "23": 31, "24": 32, "25": 34, "26": 35, "27": 33, "28": 38, "29": 39, "30": 40, "31": 43, "32": 44, "33": 45, "34": 46, "35": 47, "36": 50, "37": 62, "38": 60, "39": 61, "40": 65, "41": 67},L={"0": 5, "10": 4, "18": 4, "22": 5, "24": 5, "25": 5, "27": 4, "29": 3, "31": 4, "32": 3, "39": 3, "46": 7, "47": 3, "60": 4, "65": 3};const p={};for(const[k,v]of Object.entries(get('rm-part',{})))p[M[k]??k]=v;const h=[];for(const k of get('rm-heard',[])){const n=M[k]??k;if(L[n])p[n]=[...Array(L[n]).keys()];else h.push(n)}put('rm-heard',h);put('rm-part',p);const a=get('rm-at',null);if(a!=null)put('rm-at',M[a]??a);put('rm-v',3)}
 let heard=new Set(get('rm-heard',[])),me=get('rm-me',null),atStop=get('rm-at',null),rate=get('rm-rate',1),part=get('rm-part',{}),cur=0,now=null,placing=false;
 
 /* what has been played: whole items in `heard`, single paragraphs in `part` */
@@ -715,13 +1134,14 @@ const map=$('map'),W=2800,HH=2500;let z=.62,tx=0,ty=0,rot=0;
 const fwd=(x,y)=>{const c=Math.cos(rot),s=Math.sin(rot);return[tx+z*(c*x-s*y),ty+z*(s*x+c*y)]};
 const inv=(X,Y)=>{const c=Math.cos(rot),s=Math.sin(rot),dx=X-tx,dy=Y-ty;return[(c*dx+s*dy)/z,(-s*dx+c*dy)/z]};
 $('pins').innerHTML=S.map((s,i)=>`<button class="pin" data-i="${i}" aria-label="${i+1}. ${s.n}"><i>${i+1}</i></button>`).join('');
+$('route').innerHTML='<path d="M754.7 993.5 L847.9 955.9 L922.4 918.4 L1006.3 955.9 L1099.5 955.9 L1090.2 843.2 L1099.5 755.6 L1220.7 743.1 L1285.9 793.2 L1360.5 755.6 L1435.1 768.1 L1509.6 993.5 L1565.6 1181.4 L1602.8 1294.1 L1658.8 1406.8 L1733.3 1456.8 L1807.9 1519.5 L2031.6 1694.8 L2292.6 1932.7 L2423.1 2020.4 L2432.4 2108.0" stroke="#fff" stroke-width="15" opacity=".85"/><path d="M754.7 993.5 L847.9 955.9 L922.4 918.4 L1006.3 955.9 L1099.5 955.9 L1090.2 843.2 L1099.5 755.6 L1220.7 743.1 L1285.9 793.2 L1360.5 755.6 L1435.1 768.1 L1509.6 993.5 L1565.6 1181.4 L1602.8 1294.1 L1658.8 1406.8 L1733.3 1456.8 L1807.9 1519.5 L2031.6 1694.8 L2292.6 1932.7 L2423.1 2020.4 L2432.4 2108.0" stroke="#1769d2" stroke-width="6" opacity=".3"/><path id="leg" stroke="#1769d2" stroke-width="10"/>';
 const pins=[...document.querySelectorAll('.pin')];
 $('blocks').innerHTML=K.map((k,i)=>`<button class="ins" data-b="${i}" aria-label="Regio ${RN[k.g]}, Insula ${k.n}"><i>${k.id}</i></button>`).join('');
 const tags=[...document.querySelectorAll('.ins')];let block=null,mark=null,nextI=null,following=false,acc=30,touched=0;
 function draw(){const w=map.clientWidth,h=map.clientHeight,min=Math.max(h/HH,w/W);z=Math.min(1.9,Math.max(min,z));
  if(!rot){tx=Math.min(0,Math.max(w-W*z,tx));ty=Math.min(0,Math.max(h-HH*z,ty))}
  else{const c=inv(w/2,h/2),cx=Math.min(W,Math.max(0,c[0])),cy=Math.min(HH,Math.max(0,c[1]));if(cx!==c[0]||cy!==c[1]){const q=fwd(cx,cy);tx+=w/2-q[0];ty+=h/2-q[1]}}
- $('img').style.transform=`translate(${tx}px,${ty}px) rotate(${rot}rad) scale(${z})`;
+ map.classList.toggle('far',z<.55);$('route').style.transform=$('img').style.transform=`translate(${tx}px,${ty}px) rotate(${rot}rad) scale(${z})`;
  pins.forEach((p,i)=>{const q=fwd(S[i].px,S[i].py);p.style.transform=`translate(${q[0]}px,${q[1]}px)`});
  tags.forEach((t,i)=>{const k=K[i],on=k===block,q=on?fwd(mark[0],mark[1]):fwd(k.px,k.py),v=(on||z>=.62)&&q[0]>-40&&q[1]>-30&&q[0]<w+40&&q[1]<h+30;t.hidden=!v;if(v)t.style.transform=`translate(${q[0]}px,${q[1]}px)`});
  $('me').hidden=!me||atStop!=null;if(me){const q=fwd(me[0],me[1]);$('me').style.transform=`translate(${q[0]}px,${q[1]}px)`}
@@ -780,15 +1200,15 @@ function find(){setPlacing(false);$('list').innerHTML='<h2>Find a place</h2><p>T
  $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map';const q=$('q');q.oninput=()=>res(q.value);q.onkeydown=e=>{if(e.key==='Enter'){const r=$('res').querySelector('.row');if(r)r.click()}};res('');q.focus()}
 const progress=()=>{const all=[...S.map((s,i)=>[i,s.a]),...HS.map(h=>[h.ad,h.a]),...ST.map(t=>[t.key,t.a]),...HI.map(t=>[t.key,t.a]),...FI.map(t=>[t.key,t.a])],n=all.filter(([k,a])=>fin(k,a)).length;return`<p class="none" id="prog">Heard ${n} of ${all.length}: stops, streets and stories. Nothing you’ve heard plays again by itself.</p><button class="alt" id="reset">Start over and forget what I’ve heard</button>`};
 $('find').onclick=find;
-function list(near){const o=S.map((s,i)=>i);if(near&&me)o.sort((a,b)=>dist(S[a])-dist(S[b]));
- $('list').innerHTML=(near?'<h2>Nearest to you</h2><p>Straight-line distances from where you marked yourself. Streets take a little longer.</p>':'<h2>All 42 stops</h2><p>Stops 1 to 37 run from Piazza Navona, past Giolitti and down the Corso, to the Colosseum. The last five are detours. Hollow numbers are ones you’ve heard.</p><p>Other guides: <a href="../">Pompeii</a>, <a href="../vatican/">Vatican Museums</a></p>')
- +o.map(i=>rowH(i,near)).join('')+progress();
+function list(near){if(near)listMode='near';if(listMode==='near'&&!me)listMode='walk';let o=S.map((s,i)=>i);if(listMode==='near')o.sort((a,b)=>dist(S[a])-dist(S[b]));if(listMode==='new')o=o.filter(i=>!fin(i,S[i].a));
+ const t=[['walk','Walk order'],['near','Nearest'],['new','Not heard']],rows=o.map(i=>(listMode!=='near'&&i===(o.find(k=>k>=51)??-1)?'<p class="sec">For afterwards, and detours</p>':'')+rowH(i,listMode==='near')).join('');
+ $('list').innerHTML='<h2>All 68 stops</h2><div class="tabs">'+t.map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===listMode}">${n}</button>`).join('')+'</div>'+(listMode==='near'?'<p>Straight-line distances. Streets take a little longer.</p>':'')+(rows||'<p>You’ve heard every stop.</p>')+progress()+'<p class="sec">Other guides</p><p style="padding:0 16px"><a href="../">Pompeii</a>, <a href="../vatican/">Vatican Museums</a></p>';
  $('list').hidden=false;$('list').scrollTop=0;$('all').textContent='Map'}
 $('all').onclick=()=>{setPlacing(false);if($('list').hidden)list(false);else{$('list').hidden=true;$('all').textContent='All stops'}};
-$('list').onclick=e=>{const rs=e.target.closest('#reset');if(rs){if(!rs.dataset.ok){rs.dataset.ok=1;rs.textContent='Tap again to confirm';return}heard.clear();for(const k in part)delete part[k];put('rm-told',[]);saveP();marks();list(false);return}if(e.target.closest('.alt')){$('list').hidden=true;$('all').textContent='All stops';setPlacing(true);return}const r=e.target.closest('.row');if(r&&(r.dataset.b||r.dataset.h)){goBlock(r,!!$('q'));return}if(r){const f=!!$('q');open(+r.dataset.i);if(f){me=[S[cur].px,S[cur].py];atStop=cur;put('rm-me',me);put('rm-at',cur);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}center(S[cur].px,S[cur].py,Math.max(z,f?.9:.6));if(f){const p=pins[cur];p.classList.remove('ping');void p.offsetWidth;p.classList.add('ping')}}};
+$('list').onclick=e=>{const tb=e.target.closest('.tabs button');if(tb){if(tb.dataset.m==='near'&&!me){tb.textContent='Tap Follow me first';return}listMode=tb.dataset.m;list(false);return}const rs=e.target.closest('#reset');if(rs){if(!rs.dataset.ok){rs.dataset.ok=1;rs.textContent='Tap again to confirm';return}heard.clear();for(const k in part)delete part[k];put('rm-told',[]);saveP();marks();list(false);return}if(e.target.closest('.alt')){$('list').hidden=true;$('all').textContent='All stops';setPlacing(true);return}const r=e.target.closest('.row');if(r&&(r.dataset.b||r.dataset.h)){goBlock(r,!!$('q'));return}if(r){const f=!!$('q');open(+r.dataset.i);if(f){me=[S[cur].px,S[cur].py];atStop=cur;put('rm-me',me);put('rm-at',cur);marks();note('Ringed in blue as where you are. All stops now shows distances from here.')}center(S[cur].px,S[cur].py,Math.max(z,f?.9:.6));if(f){const p=pins[cur];p.classList.remove('ping');void p.offsetWidth;p.classList.add('ping')}}};
 
 /* stop */
-function marks(){pins.forEach((p,i)=>{p.classList.toggle('on',i===cur);p.classList.toggle('heard',heard.has(i));p.classList.toggle('at',i===atStop)});tags.forEach((t,i)=>{t.classList.toggle('on',K[i]===block);t.classList.toggle('at',K[i].id===atStop)});draw()}
+function marks(){pins.forEach((p,i)=>{p.classList.toggle('on',i===cur);p.classList.toggle('heard',heard.has(i));p.classList.toggle('at',i===atStop)});tags.forEach((t,i)=>{t.classList.toggle('on',K[i]===block);t.classList.toggle('at',K[i].id===atStop)});upNext();guideUI?.();seg();draw()}
 const paras=a=>'<p class="tip">Tap any paragraph to hear from there.</p>'+a.map((p,n)=>`<p class="go" data-p="${n}" tabindex="0" role="button">${p}</p>`).join('');
 function kind(b,yap){$('play').hidden=$('speed').hidden=b&&!yap;$('plan').hidden=!b}
 function goBlock(r,f){const h=r.dataset.h?HS[+r.dataset.h]:null,k=h?h.k:K[+r.dataset.b];openBlock(k,h);
@@ -802,13 +1222,96 @@ function openBlock(k,h){halt();block=k;mark=h?[h.px,h.py]:[k.px,k.py];cur=-1;now
 $('text').onclick=e=>{const r=e.target.closest('.row');if(r){if(r.dataset.i)open(+r.dataset.i);else goBlock(r,false);return}
  const p=e.target.closest('p.go');if(p&&!String(getSelection()))start(+p.dataset.p)};
 $('text').onkeydown=e=>{const p=e.target.closest('p.go');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();start(+p.dataset.p)}};
+const WT=[
+"Piazza Navona",
+"Stadium of Domitian",
+"Pasquino",
+"Sant'Agostino, Rome",
+"San Luigi dei Francesi",
+"Sant'Ivo alla Sapienza",
+"Pantheon, Rome",
+"",
+"",
+"Palazzo Montecitorio",
+"Column of Marcus Aurelius",
+"Galleria Alberto Sordi",
+"Temple of Hadrian",
+"Sant'Ignazio, Rome",
+"",
+"San Marcello al Corso",
+"Il Facchino",
+"Santa Maria in Via Lata",
+"Galleria Doria Pamphilj",
+"Palazzo Bonaparte",
+"Palazzo Venezia",
+"Madama Lucrezia",
+"Victor Emmanuel II Monument",
+"Insula dell'Ara Coeli",
+"Piazza del Campidoglio",
+"Roman Forum",
+"Mamertine Prison",
+"Trajan's Column",
+"Santa Maria di Loreto, Rome",
+"Trajan's Market",
+"Torre delle Milizie",
+"Forum of Caesar",
+"Forum of Augustus",
+"Via dei Fori Imperiali",
+"Forum of Nerva",
+"Torre dei Conti",
+"Temple of Peace, Rome",
+"",
+"Temple of Antoninus and Faustina",
+"Basilica of Maxentius",
+"",
+"Santa Francesca Romana",
+"",
+"Temple of Venus and Roma",
+"",
+"Colossus of Nero",
+"Colosseum",
+"Arch of Constantine",
+"Arch of Titus",
+"",
+"Ludus Magnus",
+"",
+"San Pietro in Vincoli",
+"",
+"Circus Maximus",
+"Temple of Hercules Victor",
+"Theatre of Marcellus",
+"Porticus Octaviae",
+"Tiber Island",
+"Fontana delle Tartarughe",
+"Largo di Torre Argentina",
+"Church of the Gesù",
+"Elephant and Obelisk",
+"Campo de' Fiori",
+"Palazzo Farnese",
+"Trevi Fountain",
+"Spanish Steps",
+"Castel Sant'Angelo"
+];
+const pics={};let listMode='walk';
+(async()=>{const t=WT.filter(Boolean);for(let i=0;i<t.length;i+=40)try{const q=(await(await fetch('https://en.wikipedia.org/w/api.php?origin=*&action=query&redirects=1&format=json&formatversion=2&prop=pageimages&piprop=thumbnail|name&pilimit=50&pithumbsize=640&titles='+encodeURIComponent(t.slice(i,i+40).join('|')))).json()).query,rd=Object.fromEntries((q.redirects||[]).map(x=>[x.from,x.to])),by=Object.fromEntries(q.pages.map(p=>[p.title,p]));
+ for(const n of t.slice(i,i+40)){const p=by[rd[n]||n];if(p&&p.thumbnail)pics[n]={u:p.thumbnail.source,f:p.pageimage}}}catch{}photo()})();
+function photo(){const p=cur>=0&&pics[WT[cur]],o=$('pic');if(o)o.remove();if(!p)return;const f=document.createElement('figure');f.id='pic';const im=new Image();im.alt=S[cur].n;im.onerror=()=>f.remove();im.onclick=()=>f.classList.toggle('full');im.src=p.u;const c=document.createElement('figcaption');c.innerHTML='Tap to see it all. <a target="_blank" rel="noopener">Photo credit</a>';c.lastChild.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.f);f.append(im,c);$('text').prepend(f)}
+/* the nearest thing you haven't heard, with an arrow that follows the map's rotation */
+function upNext(){const c=S.map((s,i)=>i).filter(i=>i!==cur&&!fin(i,S[i].a));let n=-1;if(me)n=c.sort((a,b)=>dist(S[a])-dist(S[b]))[0]??-1;else n=c.find(i=>i>cur)??-1;
+ pins.forEach((p,i)=>p.classList.toggle('nx',i===n));$('up').hidden=n<0;if(n<0)return;const s=S[n],u=$('up');u.dataset.i=n;u.children[1].innerHTML=`<small>${me?'Nearest you haven’t heard':'Next on the walk'}</small>${n+1}. ${s.n}`;
+ if(me){const d=dist(s);u.children[2].textContent=d<15?'Here':m10(d)+' m '+dirn(s);u.children[0].style.transform=`rotate(${Math.atan2(s.py-me[1],s.px-me[0])+Math.PI/2+rot}rad)`}else{u.children[2].textContent='';u.children[0].style.transform='rotate(90deg)'}}
+let curP=-1,segN=-1,guideUI=null,guideOn=null,guideFix=null,guideOff=null;
+function seg(f){const g=$('seg'),a=now?.a||[],k=now?.key;if(segN!==k||g.children.length!==a.length){segN=k;g.innerHTML=a.map(()=>'<i><b></b></i>').join('')}
+ a.forEach((_,n)=>{const e=g.children[n],on=n===curP;e.className=!on&&wasP(k,n)?'d':'';e.firstChild.style.width=on?(f||0)*100+'%':''})}
 function open(i){if(i!==cur)halt();cur=i;block=null;kind(false);const s=S[i];now={a:s.a,key:i};$('list').hidden=true;$('all').textContent='All stops';note('');
  $('name').textContent=`${i+1}. ${s.n}`;$('stat').textContent=(SA[i+1]?SA[i+1]+'. ':'')+s.s;
  $('dir').href=gmap(s.px,s.py);
- $('text').innerHTML=`<p class="look">Look for: ${s.l}</p>`+paras(s.a);$('text').scrollTop=0;marks();
+ $('text').innerHTML=`<p class="look">Look for: ${s.l}</p>`+paras(s.a);photo();$('text').scrollTop=0;marks();
  requestAnimationFrame(()=>{const[x,y]=fwd(s.px,s.py);if(x<30||y<30||x>map.clientWidth-60||y>map.clientHeight-30)center(s.px,s.py)})}
 $('next').onclick=()=>open(cur<0?nextI:(cur+1)%S.length);
-let folded=false;$('fold').onclick=()=>{folded=!folded;$('text').hidden=folded;$('fold').textContent=folded?'Show text':'Hide text'};
+let folded=false,size=get('rm-size',1);function fit(n){size=Math.max(0,Math.min(2,n));put('rm-size',size);folded=size===0&&innerWidth<900;$('text').hidden=folded;$('sheet').className='s'+size}
+{const g=$('grab');let y=null,m=0;g.onpointerdown=e=>{y=e.clientY;m=0;try{g.setPointerCapture(e.pointerId)}catch{}};g.onpointermove=e=>{if(y!=null)m=e.clientY-y};g.onpointerup=g.onpointercancel=()=>{if(y==null)return;y=null;if(m<-25)fit(size+(m<-220?2:1));else if(m>25)fit(size-(m>220?2:1));else fit(size===1?0:1)};g.onclick=e=>{if(e.detail===0)fit((size+1)%3)}}
+fit(size);$('up').onclick=()=>{const i=+$('up').dataset.i;open(i);center(S[i].px,S[i].py,Math.max(z,.8))};
 $('dir').target='_blank';$('dir').rel='noopener';
 
 /* voice: Claude voice when offered, otherwise the phone's own */
@@ -818,12 +1321,12 @@ const ready=(async()=>{try{tts=await window.claude?.use?.('tts')??null}catch{tts
 const I={play:'<path d="M6 3l16 10L6 23z"/>',pause:'<path d="M5 3h6v20H5zM15 3h6v20h-6z"/>',wait:'<circle cx="5" cy="13" r="3"/><circle cx="13" cy="13" r="3"/><circle cx="21" cy="13" r="3"/>'};
 function set(m){mode=m;const k=m==='play'?'pause':m==='wait'?'wait':'play';$('play').innerHTML=`<svg viewBox="0 0 26 26">${I[k]}</svg>`;$('play').setAttribute('aria-label',{pause:'Pause',play:'Play',wait:'Loading'}[k])}
 function note(t){$('note').hidden=!t;$('note').textContent=t}
-function hl(n){[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
+function hl(n){curP=n;seg();[...$('text').querySelectorAll('p.go')].forEach((p,i)=>{p.classList.toggle('now',i===n);if(i===n&&!folded)$('text').scrollTo({top:p.offsetTop-$('text').offsetTop-10,behavior:'smooth'})})}
 function halt(){run++;if(eng==='c')try{tts.stop()}catch{}if(syn)syn.cancel();hush();eng=null;hl(-1);set('idle')}
 function done(){finish(now.key);eng=null;hl(-1);set('idle');marks();doneAt=Date.now()}
 /* recorded clips (audio/<hash of text>.mp3), used on the page's own address; anything not recorded yet falls back to the phone's voice */
 const cy=(s,h1=0xdeadbeef,h2=0x41c6ce57)=>{for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
-const the=n=>/^(Piazza|San|Largo|Castel|Pasquino|Domitian|Trajan|Via|Corso|Giolitti|Montecitorio|Galleria|Palazzo|Torre|Mussolini)/.test(n)?n:'the '+n.replace(/^The /,'');
+const the=n=>/^(Piazza|San|Largo|Castel|Pasquino|Domitian|Trajan|Via|Corso|Giolitti|Montecitorio|Galleria|Palazzo|Torre|Mussolini|Belvedere|Monti|Tiber Island|Campo|Portico|Madama)/.test(n)?n:'the '+n.replace(/^The /,'');
 const IN={at:n=>`You’re at ${the(n)}.`,near:n=>`Near you: ${the(n)}.`,block:n=>`On the block near you: ${the(n)}.`,back:n=>`Back to ${the(n)}.`,dir:d=>`It’s to the ${d}.`,part:t=>`The story so far, part ${t.part}. ${t.n}.`,title:t=>`${t.n}.`,again:t=>`Back to where we were. ${t.n}.`};
 let clips=null;const aud=new Audio();aud.preload='auto';let audOn=false;
 const loadClips=async()=>{const m=new Map(clips||[]);await Promise.all(['../audio/','../vatican/audio/','audio/'].map(async d=>{try{for(const i of await(await fetch(d+'index.json?t='+Date.now(),{cache:'no-store'})).json())m.set(i,d+i+'.mp3')}catch{}}));if(m.size)clips=m};
@@ -831,13 +1334,14 @@ if(!window.claude)loadClips();
 const clipOf=t=>{const id=cy(t);return clips?.get(id)||null};
 const unlock=()=>{if(clips&&aud.paused&&!audOn){aud.src=clipOf('Following you.')||'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';aud.muted=true;aud.play().then(()=>{if(!audOn){aud.pause()}aud.muted=false}).catch(()=>{aud.muted=false})}};
 const hush=()=>{audOn=false;aud.onended=aud.onerror=aud.onplaying=null;aud.pause()};
-function utter(text,{start,end,error}){const u=clipOf(text);
+let busy=false;
+function utter(text,cb){if(busy){const r=run;setTimeout(()=>{if(r===run)utter(text,cb)},250);return}const{start,end,error}=cb;const u=clipOf(text);
  const byPhone=()=>{if(!syn||!window.SpeechSynthesisUtterance)return error();const v=new SpeechSynthesisUtterance(text);v.lang='en-GB';v.rate=rate;v.onstart=start;v.onend=end;v.onerror=error;window.__u=v;syn.speak(v)};
  if(!u)return byPhone();
  audOn=true;aud.muted=false;aud.src=u;aud.playbackRate=aud.defaultPlaybackRate=rate;let gone=false;const bad=()=>{if(gone)return;gone=true;hush();byPhone()};
  aud.onplaying=()=>{if(!gone)start()};aud.onended=()=>{if(gone)return;gone=true;audOn=false;end()};aud.onerror=bad;
  aud.play().catch(e=>{if(e?.name!=='AbortError')bad()});
- if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:$('name').textContent,artist:'Pompeii audio guide'})}catch{}}
+ if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:$('name').textContent,artist:'Rome walking guide',artwork:cur>=0&&pics[WT[cur]]?[{src:pics[WT[cur]].u}]:[]})}catch{}}
 const warm=t=>{const u=t&&clipOf(t);if(u)fetch(u).catch(()=>{})};
 function phone(from,me2,intro){if(!clips&&(!syn||!window.SpeechSynthesisUtterance)){set('idle');note('No voice is available right now. The full text is below.');return}
  eng='p';const a=now.a,key=now.key;let any=false;
@@ -858,6 +1362,10 @@ $('play').onclick=()=>{if(mode==='wait'){halt();return}
  if(mode==='play'){if(eng==='c')tts.pause();else if(audOn)aud.pause();else syn?.pause();set('pause')}
  else if(mode==='pause'){if(eng==='c')tts.resume();else if(audOn)aud.play().catch(()=>{});else syn?.resume();set('play')}
  else start()};
+aud.ontimeupdate=()=>{if(audOn&&aud.duration&&curP>=0)seg(aud.currentTime/aud.duration)};
+let lastP=0;const back=()=>{if(!now)return;const n=curP<0?lastP:curP;start(audOn&&aud.currentTime>4?n:Math.max(0,n-1))},fore=()=>{if(!now)return;const n=curP;if(n<0)return start(0);const a=now.a,k=now.key;playedP(k,n,a);if(n+1<a.length)start(n+1);else{const d=now;halt();now=d;finish(k);marks();doneAt=0}};
+$('pb').onclick=back;$('pf').onclick=fore;
+if('mediaSession'in navigator)for(const[k,f]of[['play',()=>mode==='pause'?$('play').onclick():mode==='idle'&&start()],['pause',()=>mode==='play'&&$('play').onclick()],['previoustrack',back],['nexttrack',fore]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
 const sp=()=>$('speed').textContent=`Speed ${rate}×`;sp();
 $('speed').onclick=()=>{const r=[1,1.2,1.4,.8];rate=r[(r.indexOf(rate)+1)%4];put('rm-rate',rate);sp();aud.playbackRate=rate;if(eng==='c')try{tts.setRate(rate)}catch{}};
 set('idle');open(0);center(S[0].px+150,S[0].py+60,.6);
@@ -986,6 +1494,69 @@ const ST=[
 "If you walk down the Corso, look above the shop signs. At street level it’s trainers and phone covers. One floor up, it’s all cardinals and princes. Families fought over who had the longest front on this street, since everybody in Rome came by in the evening, to see and to be seen.",
 "Until 1883, the last event of carnival was held here. Everyone carried a lit candle, and the game was to blow out everybody else’s while keeping your own burning. You shouted: death to anyone without a candle. Dickens saw it, and it’s in Pictures from Italy. Then a bell rang, and in a moment the whole street went dark."
 ]
+},
+{
+"n": "Via di San Gregorio",
+"key": "s:Via di San Gregorio",
+"l": [
+[
+2348.5,
+2208.2
+],
+[
+2292.6,
+2433.6
+],
+[
+2283.3,
+2483.7
+]
+],
+"a": [
+"This road, between the Palatine Hill and the Caelian, is the way that the triumphs came in. Picture it. First the loot, then painted pictures of the battles, white oxen with gold on their horns, and the captured king. Then the general, with his face painted red like a statue of Jupiter. A slave stood behind him and whispered: remember that you’re only a man. Behind them came the soldiers, singing the rudest songs they knew about their own commander. It was allowed, for one day."
+]
+},
+{
+"n": "Via Cavour",
+"key": "s:Via Cavour",
+"l": [
+[
+2143.4,
+1694.8
+],
+[
+2376.5,
+1557.0
+],
+[
+2562.9,
+1406.8
+]
+],
+"a": [
+"Via Cavour goes through the old Subura like a knife. It was cut in the eighteen eighties to link the new railway station to the Forum. Just off it there’s a dark flight of steps that goes up under an arch, towards Michelangelo’s Moses. They’re sometimes called the Borgia steps. An older story says that this is where King Servius was murdered, and that his own daughter drove her chariot over his body. For centuries it was called Wicked Street."
+]
+},
+{
+"n": "The river road",
+"key": "s:The river road",
+"l": [
+[
+1099.5,
+1807.5
+],
+[
+1323.2,
+2057.9
+],
+[
+1416.4,
+2270.8
+]
+],
+"a": [
+"Look for plane trees, high walls and the river a long way down. In the middle of the water you may see one lonely arch, with grass on it. That’s Ponte Rotto, the broken bridge. It fell down and was rebuilt so many times that in 1598 they gave up. It’s been standing there in the river ever since, going from nowhere to nowhere."
+]
 }
 ];
 const HI=[];
@@ -1096,6 +1667,126 @@ const FI=[
 "The first emperor’s last words",
 [
 "Augustus turned a rough brick town into a city of marble, or so he said. On his deathbed, aged seventy-five, he asked for a mirror, had his hair combed, and asked his friends if he’d played his part well in the comedy of life. If so, he said, then clap your hands, and send me off with applause. It was the usual closing line of an actor."
+]
+],
+[
+"The Befana",
+[
+"If you’re in Italy in early January, you’ll see old women on broomsticks in the shop windows. It isn’t left over from Halloween. It’s the Befana, who comes on the night before the sixth. Good children get sweets, and bad ones get coal. These days the coal is black sugar, so the punishment’s rather weak. Her name’s a worn-down version of Epiphany."
+]
+],
+[
+"January",
+[
+"January is named after Janus, the god of doors, who has two faces, one looking back and one looking forward. His temple in the Forum had doors that were shut when Rome was at peace. In the first seven hundred years they were closed about twice. Augustus did it three times, and never stopped mentioning it."
+]
+],
+[
+"The empire at auction",
+[
+"In the year 193, the emperor’s own guards murdered him, went back to their barracks, and put the empire up for auction. Two men stood by the wall, shouting bids. A rich senator called Didius Julianus won, with twenty-five thousand sesterces for each soldier. He lasted sixty-six days. His last words were: but what evil have I done? Whom have I killed? It’s a fair question. He’d just overpaid."
+]
+],
+[
+"How emperors died",
+[
+"Being Roman emperor was one of the worst jobs in history. Someone did the statistics on sixty-nine of them. Around six in ten died violently. It’s about the same odds as Russian roulette with four bullets. The most dangerous time was the first year. If you got through that, it was safer for a while, and then around year twelve it went up again. Engineers know the pattern. It’s how light bulbs fail."
+]
+],
+[
+"The emperor who loved cabbages",
+[
+"Only one great emperor retired because he wanted to. Diocletian rescued the empire, ran it for twenty years, and went home to Croatia, in 305. Things fell apart, and they begged him to come back. He said that if they could see the cabbages he’d planted with his own hands, they’d never ask. His house was so big that it’s now the centre of the city of Split."
+]
+],
+[
+"Caligula’s seashells",
+[
+"Caligula marched his army to the Channel to invade Britain. He lined them up on the beach, with catapults, facing the sea. Then he told them to collect seashells in their helmets. He called it the spoils of the ocean. Perhaps he was mad. Perhaps the soldiers had refused to get on the boats, and it was a humiliation, or a joke. Most of what we know about him was written by people who hated him. That’s a problem with every bad emperor."
+]
+],
+[
+"Elagabalus",
+[
+"One emperor was a fourteen-year-old priest from Syria called Elagabalus. He brought a black meteorite to Rome, and drove it through the streets in a chariot, while he ran backwards in front so as never to turn his back on it. He’s supposed to have smothered his dinner guests in rose petals. He was dead at eighteen. Later writers made up most of the rest. But the meteorite was real. It’s on the coins."
+]
+],
+[
+"Cicero sells his house",
+[
+"Cicero was the best lawyer in Rome, and also a slum landlord. In one letter he writes that two of his buildings have fallen down, and the rest have cracks. Even the mice have moved out, he says, never mind the tenants. But he’s not worried. An architect has shown him a way to make a profit from it. This is the man whose books on duty were taught in schools for eighteen hundred years."
+]
+],
+[
+"Boethius",
+[
+"A last Roman philosopher, for somebody who likes them. Boethius wanted to translate all of Plato and Aristotle into Latin, because he could feel that nobody was going to know Greek for much longer. In about 524, he was arrested for treason, and while he waited to be killed he wrote a book in which Philosophy turns up in his cell, as a woman, and tells him off for feeling sorry for himself. Nearly all the logic that Europe had for the next six hundred years came through him."
+]
+],
+[
+"The liar in Rome",
+[
+"There’s an old puzzle about a man who says: I am lying. Is it true? If it is, it isn’t. It’s Greek, but the Romans loved it. Cicero discusses it. One poor scholar, Philetas, is supposed to have died from lying awake over it. In the twentieth century it came back, and broke mathematics. Gödel turned it into a proof that there are true things which can’t be proved, and Turing used a cousin of it to show what no computer can ever do. Be careful with small puzzles."
+]
+],
+[
+"Galen’s trick",
+[
+"The doctor of Marcus Aurelius was a Greek named Galen, and he was brilliant and unbearable. To impress people, he’d take a live pig, which was screaming, and tie off two small nerves in its neck. The pig went on screaming, without any sound. So he proved that the voice is controlled by the brain, and not by the heart, as Aristotle had said. He did it on stage, and he repeated it on request. His books were followed for over a thousand years, including the mistakes."
+]
+],
+[
+"Umbrella pines",
+[
+"Those tall trees with flat tops are stone pines. They look wild, but the shape has been helped by people, who cut off the lower branches. They’re the trees in Respighi’s music, and the ones that Pliny compared to the cloud over Vesuvius. In the last few years, an insect from North America has killed a great many of them. So the skyline that you’re looking at is being treated, tree by tree, with injections."
+]
+],
+[
+"Starlings",
+[
+"On winter evenings, look up. Around sunset, hundreds of thousands of starlings come in from the fields to sleep in the warm city, and they make those huge, folding shapes in the sky. A physics team in Rome filmed them from a rooftop, in three dimensions. They found that each bird only pays attention to about the seven nearest to it, however far away they are. The leader of that kind of research, Giorgio Parisi, got the Nobel Prize in 2021. Don’t park under the trees."
+]
+],
+[
+"Coffee rules",
+[
+"Coffee rules, for survival. At the bar, standing up, it’s cheap. Sitting down, it can cost three times as much. Cappuccino is for the morning. Nobody will stop you later, but you’ll feel it. And if you ask for a latte, you’ll get a glass of milk."
+]
+],
+[
+"Hollywood on the Tiber",
+[
+"After the war, the American film studios had money in Italy that they weren’t allowed to take out of the country. So they spent it here. That’s how you get Ben-Hur, Cleopatra and Roman Holiday, all shot in Rome. Gladiator wasn’t. Its Colosseum was in Malta, and only the lower part was real. The rest was added by computer. The Colosseum was too ruined to play itself."
+]
+],
+[
+"A salute that isn’t",
+[
+"The Roman salute, with a straight arm, isn’t Roman. There’s no good evidence for it in any ancient text or statue. It comes from a French painting of 1784, then from plays, and then from silent films about Rome. The fascists got it from the cinema. So a whole political movement was imitating the extras."
+]
+],
+[
+"Did they really say that",
+[
+"Some things that the Romans never said, as far as we know. We who are about to die salute you: it was said once, by some prisoners in a mock sea battle, and the emperor made a joke back. Et tu, Brute is Shakespeare. Suetonius says that some people claim that Caesar said it in Greek: you too, child? And vomitorium doesn’t mean a room for being sick. It’s an exit. The Colosseum vomits people. That’s all it is."
+]
+],
+[
+"Roman jokes",
+[
+"There’s a joke book that has come down from late antiquity, called the Laughter-Lover. Here’s one. A barber, a bald man and an absent-minded professor are travelling together, and take turns to keep watch at night. The barber’s bored, so he shaves the professor’s head, and then wakes him. The professor feels his head, and says: that idiot barber, he’s woken up the bald man instead of me. It’s about sixteen hundred years old. It’s still a philosophy joke."
+]
+],
+[
+"The fire station",
+[
+"In the summer of 2026, archaeologists working in a park just south of the Colosseum announced that they’d found eight rooms with mosaics and painted walls, from the second century. They think that it may have been part of a fire station, for the Fifth Cohort of the vigiles. They were the firemen and the night police. They had buckets, axes, blankets soaked in vinegar, and hand pumps, and about a million people living in wood."
+]
+],
+[
+"Bread and circuses",
+[
+"The poet Juvenal complained that the Roman people, who’d once handed out commands and legions, now only wanted two things: bread and circuses. He’s always quoted as though it were an insult to the poor. But look at it from below. Around two hundred thousand people got free grain every month, whatever the senators thought of it. They’d fought for that. And it’s not such a bad list."
 ]
 ]
 ].map(([n,a])=>({n,a,key:'f:'+n}));
@@ -1570,23 +2261,201 @@ const nm=h=>h.n.split(',')[0];
   return ST.filter(t=>!fin(t.key,t.a)).map(t=>({t,d:Math.min(...t.l.slice(1).map((p,i)=>seg(t.l[i],p)))})).filter(o=>o.d<12+Math.min(acc,16)/2).sort((a,b)=>a.d-b.d)[0]?.t};
  const left=()=>auto&&auto.p&&dist(auto.p)>auto.p.rad+30+Math.min(acc,20)/2;
  /* pick what to say next: a place, then the street, then something to spot anywhere */
- function yap(fill=true){if(mode!=='idle'||!$('list').hidden||!me)return false;
+ function yap(fill=true){if(busy||mode!=='idle'||!$('list').hidden||!me)return false;
   let go,intro='';const c=acc<=60&&best(),t=!c&&acc<=40&&onSt();
   if(c){const{p,d}=c;auto={p,key:p.key};intro=part[p.key]?.length?IN.back(p.n):p.near?IN.block(p.n):d<12?IN.at(p.n):[IN.near(p.n),IN.dir(dirn(p))];go=p.go}
   else if(t){auto={key:t.key};if(part[t.key]?.length)intro=IN.again(t);go=()=>openTalk(t,'The street you’re on')}
   else if(fill){const f=filler();if(!f){if(!$('note').textContent)note('You’ve heard everything general. I’ll speak up again when you reach somewhere new.');return false}const k={d:999};auto={key:f.key};
    intro=part[f.key]?.length?IN.again(f):f.part?IN.part(f):IN.title(f);go=()=>openTalk(f,label(f)+(k.d<60?`. You’re around ${k.k.id}`:''))}
   else return false;
-  go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro,true);return true}
+  if(c)navigator.vibrate?.(60);go();$('skip').hidden=false;if(Date.now()-touched>9000)center(me[0],me[1]);start(0,intro,true);return true}
+
+ /* ---- spoken directions ---- */
+ const GP={
+"tl": "Turn left here.",
+"bl": "Bear left here.",
+"ul": "Turn sharp left here.",
+"Ttl": "In about fifty metres, turn left.",
+"Tbl": "In about fifty metres, bear left.",
+"Tul": "In about fifty metres, turn sharp left.",
+"&tl": "Then straight away, turn left.",
+"&bl": "Then straight away, bear left.",
+"&ul": "Then straight away, turn sharp left.",
+"gol": "Set off to your left.",
+"isl": "It’s to your left.",
+"tr": "Turn right here.",
+"br": "Bear right here.",
+"ur": "Turn sharp right here.",
+"Ttr": "In about fifty metres, turn right.",
+"Tbr": "In about fifty metres, bear right.",
+"Tur": "In about fifty metres, turn sharp right.",
+"&tr": "Then straight away, turn right.",
+"&br": "Then straight away, bear right.",
+"&ur": "Then straight away, turn sharp right.",
+"gor": "Set off to your right.",
+"isr": "It’s to your right.",
+"go": "Go straight ahead.",
+"back": "Turn around, and go back the other way.",
+"any": "Set off along the street. If it’s the wrong way, I’ll tell you.",
+"wrong": "That’s the wrong way. Turn around.",
+"new": "You’ve left the route. Here’s a new one.",
+"there": "You’re there.",
+"isa": "It’s just ahead of you.",
+"isb": "It’s behind you.",
+"nonet": "I can’t get a route right now, so here’s the general direction.",
+"on": "I’ll tell you when to turn.",
+"end": "That’s the end of the walk. Well done. Tap any stop, and then Take me here, to go on.",
+"d50": "Carry on for about fifty metres.",
+"d100": "Carry on for about a hundred metres.",
+"d150": "Carry on for about a hundred and fifty metres.",
+"d200": "Carry on for about two hundred metres.",
+"d300": "Carry on for about three hundred metres.",
+"d400": "Carry on for about four hundred metres.",
+"d500": "Carry on for about five hundred metres.",
+"d700": "Carry on for about seven hundred metres.",
+"d1000": "Carry on for about a thousand metres."
+},GN=[
+"Now to Piazza Navona.",
+"Now to Domitian’s stadium below the street.",
+"Now to Pasquino, the talking statue.",
+"Now to Sant’Agostino and the muddy feet.",
+"Now to San Luigi dei Francesi.",
+"Now to Sant’Ivo alla Sapienza.",
+"Now to the Pantheon.",
+"Now to Piazza della Rotonda fountain.",
+"Now to Giolitti.",
+"Now to Montecitorio and the sundial of Augustus.",
+"Now to the Column of Marcus Aurelius.",
+"Now to Galleria Alberto Sordi.",
+"Now to the Temple of Hadrian.",
+"Now to Sant’Ignazio and the dome that isn’t there.",
+"Now to Galleria Sciarra.",
+"Now to San Marcello al Corso.",
+"Now to the Porter, a talking fountain.",
+"Now to Santa Maria in Via Lata.",
+"Now to Palazzo Doria Pamphilj.",
+"Now to Palazzo Bonaparte.",
+"Now to Palazzo Venezia.",
+"Now to Madama Lucrezia.",
+"Now to Piazza Venezia and the white monument.",
+"Now to the Aracoeli steps and a Roman block of flats.",
+"Now to the Capitoline Hill.",
+"Now to the view over the Forum.",
+"Now to the Mamertine Prison.",
+"Now to Trajan’s Column.",
+"Now to the twin churches by Trajan’s Column.",
+"Now to Trajan’s Markets.",
+"Now to Torre delle Milizie.",
+"Now to the Forum of Caesar.",
+"Now to the Forum of Augustus.",
+"Now to Via dei Fori Imperiali.",
+"Now to the Forum of Nerva.",
+"Now to Torre dei Conti.",
+"Now to the Temple of Peace.",
+"Now to Santi Cosma e Damiano.",
+"Now to the Temple of Antoninus and Faustina.",
+"Now to the Basilica of Maxentius.",
+"Now to Mussolini’s marble maps.",
+"Now to Santa Francesca Romana.",
+"Now to Belvedere Cederna.",
+"Now to the Temple of Venus and Rome.",
+"Now to the Colosseo metro station.",
+"Now to the Colossus that gave the Colosseum its name.",
+"Now to the Colosseum.",
+"Now to the Arch of Constantine.",
+"Now to the Arch of Titus.",
+"Now to the south side of the Colosseum.",
+"Now to the gladiators’ training school.",
+"Now to the Oppian Hill and Nero’s Golden House.",
+"Now to San Pietro in Vincoli, and Michelangelo’s Moses.",
+"Now to Monti, the old slum.",
+"Now to the view over the Circus Maximus.",
+"Now to the cattle market temples and the Mouth of Truth.",
+"Now to the Theatre of Marcellus.",
+"Now to Portico d’Ottavia and the Ghetto.",
+"Now to Tiber Island.",
+"Now to the Turtle Fountain.",
+"Now to Largo di Torre Argentina.",
+"Now to the Gesù.",
+"Now to the elephant in Piazza della Minerva.",
+"Now to Campo de’ Fiori.",
+"Now to Palazzo Farnese.",
+"Now to the Trevi Fountain.",
+"Now to the Spanish Steps.",
+"Now to Castel Sant’Angelo."
+],KEY=[
+9,
+10,
+12,
+13,
+22,
+27,
+25,
+37,
+42,
+46,
+47
+];
+ const say2=new Audio();let q=[],dirs=get('rm-dirs',true),tgt=null,own=false,leg=null,hold=null,trail=[],comp=null,offN=0,lastR=0,lastW=0,fetching=false,idx=0;
+ const one=t=>new Promise(ok=>{let d=false;const fin2=()=>{if(!d){d=true;clearTimeout(w);ok()}},w=setTimeout(fin2,9000),sp=()=>{if(!syn)return fin2();const v=new SpeechSynthesisUtterance(t);v.lang='en-GB';v.onend=v.onerror=fin2;window.__g=v;syn.speak(v)};const u=clipOf(t);window.__said?.push(t);if(!u)return sp();say2.onended=fin2;say2.onerror=()=>{say2.onerror=null;sp()};say2.src=u;say2.play().catch(()=>{if(!d)sp()})});
+ async function tell(...ks){if(!dirs)return;q.push(...ks.map(k=>GP[k]||k));if(busy)return;busy=true;let res=null;
+  if(audOn&&mode==='play'){const r=run;aud.pause();res=()=>{if(r===run&&audOn&&mode==='play')aud.play().catch(()=>{})}}
+  else if(eng==='p'&&mode==='play'){const n=Math.max(0,curP),o=only,k=now?.key;halt();res=()=>{if(now?.key===k&&mode==='idle')start(n,'',o)}}
+  while(q.length)await one(q.shift());busy=false;res?.()}
+ const buzz=t=>navigator.vibrate?.(t.endsWith('l')?[250]:[120,120,120]);
+ const norm2=a=>Math.atan2(Math.sin(a),Math.cos(a)),deg=a=>norm2(a)*180/Math.PI,brg=(a,b)=>Math.atan2(b[0]-a[0],-(b[1]-a[1])),D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*MPP;
+ const head=(strict)=>{const n=trail.at(-1);for(let i=trail.length-2;i>=0;i--){const t=trail[i];if(n.t-t.t>25000)break;if(D(n.p,t.p)>=11)return brg(t.p,n.p)}return strict?null:comp};
+ for(const e of['deviceorientationabsolute','deviceorientation'])addEventListener(e,v=>{if(v.webkitCompassHeading!=null)comp=v.webkitCompassHeading*Math.PI/180;else if(v.absolute&&v.alpha!=null&&Math.abs(v.beta)<60)comp=norm2(-v.alpha*Math.PI/180)});
+ const at=s=>{const{pts:p,cum:c}=leg;s=Math.max(0,Math.min(c.at(-1),s));let i=1;while(i<p.length-1&&c[i]<s)i++;const t=(s-c[i-1])/((c[i]-c[i-1])||1);return[p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1])]};
+ /* turn a raw route into few, real turns: small jogs at kerbs and crossings are merged and dropped */
+ function build(pts,man){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+D(pts[i-1],pts[i]));leg={pts,cum,s:0,max:0,turns:[],len:cum.at(-1)};
+  const ms=man.map(i=>cum[i]).filter(s=>s>6&&s<leg.len-6),cl=[];for(const s of ms){const l=cl.at(-1);if(l&&s-l[1]<16)l[1]=s;else cl.push([s,s])}
+  for(const[a,b]of cl){const d=deg(brg(at(b),at(b+17))-brg(at(a-15),at(a))),m=Math.abs(d);if(m<33)continue;leg.turns.push({s:a,e:b,k:(m<58?'b':m<135?'t':'u')+(d<0?'l':'r'),d})}
+  $('leg').setAttribute('d','M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'))}
+ const nextT=()=>leg?.turns.find(t=>!t.done);
+ const nearD=d=>[50,100,150,200,300,400,500,700,1000].reduce((a,b)=>Math.abs(b-d)<Math.abs(a-d)?b:a);
+ function setOff(){const h=head(),b=brg(at(leg.s),at(leg.s+22)),o=[];if(h==null)o.push('any');else{const d=deg(b-h),m=Math.abs(d);o.push(m<40?'go':m>140?'back':d<0?'gol':'gor')}
+  const t=nextT(),far=(t?t.s:leg.len)-leg.s;if(far>45)o.push('d'+nearD(far));return o}
+ const side=(p)=>{const h=head();if(h==null)return[];const d=deg(brg(me,p)-h),m=Math.abs(d);return[m<45?'isa':m>135?'isb':d<0?'isl':'isr']};
+ async function route(pre=[]){if(fetching||tgt==null||!me)return;fetching=true;lastR=Date.now();offN=0;const T=tgt,s=S[T],a=ll(me[0],me[1]),b=ll(s.px,s.py),ac=new AbortController(),w=setTimeout(()=>ac.abort(),9000);let ok=false;
+  try{const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a[1]},${a[0]};${b[1]},${b[0]}?steps=true&geometries=geojson&overview=false`,{signal:ac.signal})).json(),pts=[],man=[];
+   for(const st of j.routes[0].legs[0].steps){const g=st.geometry.coordinates;if(pts.length)man.push(pts.length-1);g.forEach((c,i)=>{const p=[750+(c[0]-12.47305)*93206.76,430+(41.9035-c[1])*125225];if(!pts.length||D(p,pts.at(-1))>.3)pts.push(p)})}
+   if(pts.length<2)pts.push([s.px,s.py]);if(T===tgt){build(pts,man.filter(i=>i<pts.length));ok=true}}catch{}
+  clearTimeout(w);fetching=false;if(T!==tgt||!following)return;if(ok)tell(...pre,...setOff());else{build([[...me],[s.px,s.py]],[]);leg.rough=true;tell(...pre,'nonet',...side([s.px,s.py]))}show()}
+ const keyNow=()=>{const c=KEY.map((k,i)=>({k,i,d:dist(S[k])})),n=c.slice().sort((a,b)=>a.d-b.d)[0],x=c[n.i+1];return n.d<S[n.k].rad||(x&&x.d<D([S[n.k].px,S[n.k].py],[S[x.k].px,S[x.k].py]))||(fin(n.k,S[n.k].a)&&x)?n.i+(x?1:0):n.i};
+ function aim(i,pre=[]){tgt=i;hold=null;leg=null;$('leg').setAttribute('d','');route([...pre,GN[i]]);show()}
+ function onward(){hold=null;if(own){own=false;idx=keyNow()}else idx++;if(idx>=KEY.length){tgt=null;leg=null;$('leg').setAttribute('d','');tell('end');show();return}aim(KEY[idx])}
+ function track(){trail.push({p:[...me],t:Date.now()});if(trail.length>60)trail.shift();if(!dirs||tgt==null)return show();const s=S[tgt];
+  if(hold){if((!busy&&mode==='idle')||D(me,hold.p)>28||dist(s)>s.rad+15)onward();return show()}
+  if(!leg)return;
+  const{pts,cum}=leg;let b=null;for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((me[0]-A[0])*dx+(me[1]-A[1])*dy)/((dx*dx+dy*dy)||1))),d=D(me,[A[0]+t*dx,A[1]+t*dy]),s2=cum[i-1]+t*(cum[i]-cum[i-1]),c=d+(s2<leg.s-30||s2>leg.s+90?25:0);if(!b||c<b.c)b={c,d,s:s2}}
+  leg.s=b.s;leg.max=Math.max(leg.max,b.s);
+  if(dist(s)<Math.max(18,s.rad*.75)||leg.len-leg.s<12&&b.d<20){hold={p:[...me]};leg=null;$('leg').setAttribute('d','');if(fin(tgt,s.a))tell('there',...side([s.px,s.py]));return show()}
+  const at2=auto?.p&&!left();
+  if(!leg.rough){offN=b.d>28+Math.min(acc,30)/2?offN+1:0;if(offN>=3&&Date.now()-lastR>12000){route(at2?[]:['new']);return show()}}else if(Date.now()-lastR>30000){route();return}
+  const h=head(true),pb=brg(at(leg.s),at(leg.s+12));if(!at2&&!leg.rough&&h!=null&&b.d<25&&leg.len-leg.s>15&&Math.abs(deg(h-pb))>135&&Date.now()-lastW>20000&&Date.now()-lastR>9000){lastW=Date.now();tell('wrong')}
+  let t=nextT();while(t&&leg.s>t.e+9){t.done=true;const n=nextT(),far=(n?n.s:leg.len)-leg.s;if(t.said&&far>110)tell('d'+nearD(far));t=n}
+  if(t){const far=t.s-leg.s;if(!t.said&&far<12+Math.min(acc,16)/2){t.said=t.pre=true;const o=[t.k],n=leg.turns[leg.turns.indexOf(t)+1];if(n&&n.s-t.e<26){o.push('&'+n.k);n.said=n.pre=true}buzz(t.k);tell(...o)}else if(!t.pre&&far<58&&far>32){t.pre=true;tell('T'+t.k)}}
+  show()}
+ function show(){const on=following&&dirs&&tgt!=null;$('gd').hidden=!on;if(on)$('up').hidden=true;$('pocket').hidden=!following;$('gdt').hidden=!following;$('gdt').textContent=dirs?'Directions off':'Directions on';$('take').hidden=!(cur>=0&&cur!==tgt);if(!on){$('dk1').textContent='';$('dk2').textContent='';return}
+  const s=S[tgt],t=nextT();let a=0,m='Finding the way';if(hold)m='You’re there';else if(leg?.rough){m='General direction';a=(deg(brg(me,[s.px,s.py])-(head()??0)))}else if(leg){const d=t?t.s-leg.s:0;if(t&&d<60){a=t.d;m=({b:'Bear ',t:'Turn ',u:'Sharp '})[t.k[0]]+(t.k[1]==='l'?'left':'right')+(d>14?` in ${m10(d)} m`:' now')}else m=`Straight on for ${m10(t?d:leg.len-leg.s)} m`}
+  const sub=`To ${tgt+1}. ${s.n}`;$('gd').children[1].innerHTML=`<small>${sub}</small>${m}`;$('gd').children[2].textContent=leg?m10(leg.len-leg.s)+' m':'';for(const v of[$('gd'),$('dark')])v.querySelector('svg').style.transform=`rotate(${a}deg)`;$('dk1').textContent=m;$('dk2').textContent=sub}
+ guideUI=show;guideOn=()=>{trail=[];say2.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';say2.play().catch(()=>{});try{DeviceOrientationEvent.requestPermission?.().catch(()=>{})}catch{}};
+ guideFix=f=>{if(f&&dirs&&tgt==null){idx=keyNow();trail.push({p:[...me],t:Date.now()});aim(KEY[idx])}track()};
+ guideOff=()=>{leg=null;hold=null;tgt=null;own=false;q=[];say2.pause();$('leg').setAttribute('d','');show()};
+ $('take').onclick=()=>{const i=cur;dirs=true;put('rm-dirs',true);own=true;if(following)aim(i);else{tgt=i;btn.onclick();}};
+ $('gdt').onclick=()=>{dirs=!dirs;put('rm-dirs',dirs);if(dirs){own=false;idx=keyNow();if(me)aim(KEY[idx])}else{tgt=null;leg=null;hold=null;$('leg').setAttribute('d','');upNext()}show()};
+ $('gd').onclick=()=>{if(hold)return onward();if(!leg)return route([GN[tgt]]);const t=nextT(),d=t?t.s-leg.s:0;tell(...(t&&d<60?[(d>25?'T':'')+t.k]:setOff()))};
+ {let h=null;$('pocket').onclick=()=>{$('dark').hidden=false;document.documentElement.requestFullscreen?.().catch(()=>{})};const o=$('dark');o.onpointerdown=e=>{e.preventDefault();h=setTimeout(()=>{o.hidden=true;document.exitFullscreen?.().catch(()=>{})},1000)};o.onpointerup=o.onpointercancel=()=>clearTimeout(h);o.oncontextmenu=e=>e.preventDefault()}
  /* between paragraphs: move on if you've walked away, or if a real place has come up during general talk */
  atBreak=()=>{if(!following||!me||!auto||now?.key!==auto.key)return false;const c=acc<=60&&best();if(auto.p?left():c){halt();return yap()}return false};
- function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);$('skip').hidden=true;draw();note(t||'')}
+ function stop(t){following=false;auto=null;if(mode!=='idle')halt();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.().catch(()=>{});lock=null;btn.textContent='Follow me';btn.setAttribute('aria-pressed',false);guideOff();$('skip').hidden=true;draw();note(t||'')}
  btn.onclick=()=>{if(following)return stop('Stopped following you.');
   $('list').hidden=true;$('all').textContent='All stops';following=true;btn.textContent='Following';btn.setAttribute('aria-pressed',true);note('Finding you. Keep the screen on and I’ll talk about whatever you walk past.');awake();
-  if(syn){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}unlock();
+  if(syn){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}unlock();guideOn();
   let first=true;watch=navigator.geolocation.watchPosition(g=>{const x=750+(g.coords.longitude-12.47305)*93206.76,y=430+(41.9035-g.coords.latitude)*125225;acc=g.coords.accuracy;
    if(x<-400||y<-400||x>W+400||y>HH+400)return stop('You’re off the edge of this map, so I’ve stopped following.');
-   me=[x,y];atStop=null;put('rm-me',me);put('rm-at',null);marks();if(first){first=false;note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap(false)},
+   me=[x,y];atStop=null;const f0=first;put('rm-me',me);put('rm-at',null);marks();if(first){first=false;fit(size);note(`Got you, to within about ${Math.round(acc)} m.`);center(x,y,Math.max(z,.9))}else if($('note').textContent.startsWith('Weak'))note('');if(Date.now()-touched>9000)center(x,y);yap(false);guideFix(f0)},
    e=>e.code===1?stop('Location is blocked for this page. Allow it in your browser’s site settings, then tap Follow me again.'):note('Weak GPS signal. Still trying.'),{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
  $('skip').onclick=()=>{if(auto)finish(auto.key);else if(now)finish(now.key);halt();marks();doneAt=0;setTimeout(()=>yap(),250)};
  setInterval(()=>{if(!following||!me)return;
